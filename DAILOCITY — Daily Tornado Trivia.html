@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1517">
+<meta name="description" content="DAILOCITY — 5 questions. One tornado. Total chaos. A daily numerical trivia challenge.">
+<title>DAILOCITY — Daily Tornado Trivia</title>
+<style>
+/* =========================================================================
+   DAILOCITY — styles
+   Palette: green-tinged storm sky, wheat-field ground, hazard-amber accent.
+   ========================================================================= */
+:root {
+  --ink: #f4efe2;
+  --ink-dim: #b8c0b2;
+  --ink-faint: #8a958c;
+  --amber: #ffc83d;
+  --amber-deep: #b97a08;
+  --ok: #5ee08f;
+  --ok-deep: #1f7a46;
+  --bad: #ff6a55;
+  --bad-deep: #8e2618;
+  --idle: #8d978f;
+  --panel: rgba(13, 22, 22, 0.80);
+  --panel-strong: rgba(11, 18, 18, 0.90);
+  --line: rgba(244, 239, 226, 0.12);
+  --radius: 20px;
+  --display: "Arial Black", "Segoe UI Black", "Helvetica Neue", Impact, system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 2px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: #101a1a;
+  color: var(--ink);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Scene (tornado world) sits behind everything ---------- */
+#scene {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; display: block;
+}
+#app { position: relative; z-index: 1; }
+
+/* ---------- Screens ---------- */
+.screen {
+  display: none;
+  min-height: 100vh; min-height: 100dvh;
+  flex-direction: column; align-items: center;
+  padding: calc(clamp(12px, 3vw, 28px) + env(safe-area-inset-top)) clamp(12px, 3vw, 28px) 0;
+}
+.screen.active { display: flex; animation: screenIn .5s cubic-bezier(.2, .8, .2, 1); }
+@keyframes screenIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.panel {
+  background: linear-gradient(180deg, rgba(18, 29, 29, .88), var(--panel));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  appearance: none; border: 0; cursor: pointer;
+  border-radius: 999px;
+  padding: 16px 28px;
+  font-family: var(--display); font-weight: 900;
+  text-transform: uppercase; letter-spacing: .06em; font-size: 1rem;
+  transition: transform .12s ease, box-shadow .12s ease, background .2s ease, opacity .2s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  position: relative; overflow: hidden;
+  min-height: 52px;
+}
+.btn:focus-visible, .icon-btn:focus-visible, .answer-input:focus-visible {
+  outline: 3px solid #fff; outline-offset: 3px;
+}
+.btn-primary {
+  background: linear-gradient(180deg, #ffd65e, var(--amber));
+  color: #1d1504;
+  box-shadow: 0 6px 0 var(--amber-deep), 0 12px 24px rgba(0, 0, 0, .35);
+}
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 7px 0 var(--amber-deep), 0 14px 26px rgba(0, 0, 0, .4); }
+.btn-primary:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--amber-deep), 0 4px 10px rgba(0, 0, 0, .35); }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; filter: saturate(.4); }
+.btn-ghost {
+  background: rgba(244, 239, 226, .07);
+  color: var(--ink);
+  border: 2px solid rgba(244, 239, 226, .22);
+}
+.btn-ghost:hover { background: rgba(244, 239, 226, .13); }
+.btn-ghost:active { transform: translateY(2px); }
+.btn-block { width: 100%; }
+
+/* =========================================================================
+   MENU
+   ========================================================================= */
+.menu-card {
+  width: min(560px, 100%);
+  padding: clamp(22px, 5vw, 40px);
+  margin-top: clamp(4px, 4vh, 48px);
+  text-align: center;
+}
+.logo {
+  font-family: var(--display); font-weight: 900;
+  font-size: clamp(2.6rem, 11vw, 4.6rem);
+  line-height: .95; letter-spacing: .01em;
+  margin: 0;
+  transform: skewX(-9deg);
+  color: var(--ink);
+  text-shadow:
+    -5px 0 0 rgba(255, 200, 61, .55),
+    -11px 0 0 rgba(255, 200, 61, .22),
+    -17px 0 0 rgba(255, 200, 61, .08);
+  position: relative; display: inline-block;
+}
+.logo .o-swirl { color: var(--amber); }
+.logo::after {               /* wind streaks */
+  content: ""; position: absolute; left: -14%; right: 60%; top: 42%; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, transparent, rgba(244, 239, 226, .6));
+  box-shadow: 18px 14px 0 -1px rgba(244, 239, 226, .3);
+}
+.tagline {
+  margin: 16px 0 4px; font-size: clamp(1rem, 3.6vw, 1.18rem);
+  font-weight: 700; color: var(--amber); letter-spacing: .01em;
+}
+.date-pill {
+  display: inline-block; margin-top: 10px; padding: 6px 14px;
+  border-radius: 999px; border: 1px solid var(--line);
+  font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim);
+}
+.rules {
+  list-style: none; padding: 0; margin: 22px 0 20px; text-align: left;
+  display: grid; gap: 10px;
+}
+.rules li {
+  display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 10px;
+  color: var(--ink-dim); font-size: .98rem; line-height: 1.35;
+}
+.rules li b { color: var(--ink); }
+.rule-ico {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: rgba(255, 200, 61, .12); color: var(--amber); font-weight: 900; font-family: var(--display);
+}
+.stat-row {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 22px;
+}
+.stat-chip {
+  border-radius: 14px; padding: 10px 6px; background: rgba(0, 0, 0, .25); border: 1px solid var(--line);
+}
+.stat-chip .v { display: block; font-family: var(--display); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.stat-chip .k { display: block; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); margin-top: 2px; }
+.menu-note { margin: 14px 0 0; color: var(--ink-dim); font-size: .92rem; min-height: 1.2em; }
+.menu-note b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.storage-warn { color: var(--bad); font-size: .85rem; margin-top: 8px; }
+
+/* footer strip that sits on the ground on menu / results screens */
+.ground-footer {
+  margin-top: auto; width: 100%;
+  padding: 40px 0 calc(18px + env(safe-area-inset-bottom));
+  text-align: center; color: rgba(244, 239, 226, .75); font-size: .85rem; letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.ground-footer b { font-variant-numeric: tabular-nums; color: var(--ink); }
+
+/* =========================================================================
+   GAMEPLAY
+   ========================================================================= */
+#screen-game { height: 100vh; height: 100dvh; min-height: 560px; }
+.game-col {
+  width: min(680px, 100%); flex: 1; display: flex; flex-direction: column; min-height: 0;
+}
+.hud {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 16px;
+  padding: 12px 16px; border-radius: 18px;
+}
+.q-counter {
+  font-family: var(--display); letter-spacing: .14em; font-size: .9rem; text-transform: uppercase;
+}
+.q-counter b { color: var(--amber); }
+.pips { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pip {
+  height: 8px; border-radius: 99px; background: rgba(244, 239, 226, .14);
+  transition: background .3s ease, transform .3s ease;
+}
+.pip.current { background: var(--amber); box-shadow: 0 0 12px rgba(255, 200, 61, .6); }
+.pip.correct { background: var(--ok); }
+.pip.wrong { background: var(--bad); }
+.pip.timeout { background: var(--idle); }
+
+/* countdown ring */
+.timer { position: relative; width: 58px; height: 58px; grid-row: 1; grid-column: 2; }
+.timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.timer .track { stroke: rgba(244, 239, 226, .14); }
+.timer .bar { stroke: var(--amber); stroke-linecap: round; transition: stroke .3s; }
+.timer .num {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-family: var(--display); font-size: 1.25rem; font-variant-numeric: tabular-nums;
+}
+.timer.low .bar { stroke: var(--bad); }
+.timer.low .num { color: var(--bad); animation: tick 1s ease-in-out infinite; }
+.timer.stopped .bar { stroke: var(--idle); }
+.timer.stopped .num { animation: none; color: var(--ink-dim); }
+@keyframes tick { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.2); } }
+
+.q-card { margin-top: 12px; padding: clamp(18px, 4vw, 28px); }
+.q-card.swap { animation: cardIn .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes cardIn { from { opacity: 0; transform: translateX(26px) rotate(.6deg); } to { opacity: 1; transform: none; } }
+.q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 999px; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 800;
+  background: rgba(255, 200, 61, .14); color: var(--amber);
+}
+.chip.soft { background: rgba(244, 239, 226, .08); color: var(--ink-dim); }
+.q-text {
+  margin: 0; font-size: clamp(1.25rem, 4.4vw, 1.85rem); line-height: 1.25; font-weight: 800; letter-spacing: -.005em;
+  text-wrap: balance;
+}
+
+/* revealed answer panel (inside question card) */
+.reveal { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); animation: revealIn .4s ease both; }
+@keyframes revealIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.verdict { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-size: clamp(1.2rem, 4vw, 1.5rem); text-transform: uppercase; letter-spacing: .04em; }
+.verdict .badge { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.3rem; flex: none; }
+.reveal.correct .verdict { color: var(--ok); }
+.reveal.correct .badge { background: rgba(94, 224, 143, .16); }
+.reveal.wrong .verdict { color: var(--bad); }
+.reveal.wrong .badge { background: rgba(255, 106, 85, .16); }
+.reveal.timeout .verdict { color: var(--ink-dim); }
+.reveal.timeout .badge { background: rgba(244, 239, 226, .1); }
+.reveal .answer-line { margin: 10px 0 4px; font-size: 1.05rem; }
+.reveal .answer-line b { font-family: var(--display); color: var(--amber); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.reveal .explain { margin: 6px 0 0; color: var(--ink-dim); line-height: 1.45; font-size: .96rem; }
+
+.sky-gap { flex: 1; min-height: 70px; }
+
+/* answer dock — sits just below the ground line */
+.dock {
+  padding: 16px; margin-bottom: calc(clamp(10px, 2.5vh, 26px) + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(14, 22, 20, .92), rgba(10, 16, 15, .94));
+}
+.dock.shake { animation: shake .45s cubic-bezier(.36, .07, .19, .97); }
+.dock.glow-ok { animation: glowOk .9s ease; }
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); }
+}
+@keyframes glowOk {
+  0% { box-shadow: var(--shadow), 0 0 0 0 rgba(94, 224, 143, .7); }
+  100% { box-shadow: var(--shadow), 0 0 0 22px rgba(94, 224, 143, 0); }
+}
+.one-shot {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: .76rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--amber);
+  margin-bottom: 10px;
+}
+.one-shot .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.input-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: stretch; }
+.icon-btn {
+  appearance: none; cursor: pointer; border-radius: 16px; min-width: 56px;
+  border: 2px solid rgba(244, 239, 226, .2); background: rgba(244, 239, 226, .06);
+  font-family: var(--display); font-size: 1.3rem; color: var(--ink);
+}
+.icon-btn:hover:not(:disabled) { background: rgba(244, 239, 226, .12); }
+.icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.input-wrap { position: relative; }
+.answer-input {
+  width: 100%; height: 64px;
+  border-radius: 16px; border: 2px solid rgba(244, 239, 226, .22);
+  background: rgba(0, 0, 0, .38);
+  padding: 0 70px 0 18px;
+  font-family: var(--display); font-size: clamp(1.5rem, 6vw, 1.9rem); font-variant-numeric: tabular-nums;
+  letter-spacing: .02em; transition: border-color .2s, background .2s, box-shadow .2s;
+}
+.answer-input::placeholder { color: rgba(244, 239, 226, .28); }
+.answer-input:focus { border-color: var(--amber); box-shadow: 0 0 0 4px rgba(255, 200, 61, .18); outline: none; }
+.answer-input:disabled { opacity: 1; -webkit-text-fill-color: var(--ink); }
+.answer-input.is-correct { border-color: var(--ok); background: rgba(94, 224, 143, .1); }
+.answer-input.is-wrong { border-color: var(--bad); background: rgba(255, 106, 85, .1); }
+.answer-input.is-timeout { border-color: var(--idle); }
+.unit {
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+  color: var(--ink-faint); font-weight: 800; font-size: .95rem; pointer-events: none; max-width: 60px; text-align: right;
+}
+.input-help { min-height: 1.3em; margin: 8px 2px 10px; font-size: .84rem; color: var(--ink-faint); display: flex; justify-content: space-between; gap: 10px; }
+.input-help .err { color: var(--bad); }
+.input-help .reads { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.lock-tag { color: var(--ink-dim); }
+
+.btn-continue .progress {
+  position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: rgba(29, 21, 4, .45);
+}
+.btn-continue .progress.run { width: 100%; transition: width linear; }
+
+/* =========================================================================
+   RESULTS
+   ========================================================================= */
+.results-card { width: min(640px, 100%); padding: clamp(20px, 5vw, 36px); margin-top: clamp(4px, 3vh, 32px); }
+.results-head { text-align: center; }
+.results-head .kicker { font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-faint); }
+#results-title:focus { outline: none; }
+.results-head h2 { margin: 6px 0 0; font-family: var(--display); font-size: 1.1rem; letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
+.big-score {
+  font-family: var(--display); font-size: clamp(4.2rem, 20vw, 6.4rem); line-height: 1; margin: 12px 0 0;
+  transform: skewX(-8deg); font-variant-numeric: tabular-nums;
+  text-shadow: -6px 0 0 rgba(255, 200, 61, .35), -12px 0 0 rgba(255, 200, 61, .12);
+}
+.big-score small { font-size: .45em; color: var(--ink-dim); }
+.pct { color: var(--ink-dim); font-weight: 800; letter-spacing: .1em; }
+.score-msg { font-size: 1.1rem; font-weight: 800; margin: 10px 0 0; }
+.tiles { display: flex; justify-content: center; gap: 8px; margin: 18px 0 4px; }
+.tile {
+  width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+  font-family: var(--display); font-size: 1.1rem; color: #0d1517;
+  opacity: 0; transform: rotateX(90deg);
+}
+.tile.show { animation: flipIn .5s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes flipIn { to { opacity: 1; transform: none; } }
+.tile.correct { background: var(--ok); }
+.tile.wrong { background: var(--bad); }
+.tile.timeout { background: #c9cfc7; }
+.section-title { font-size: .76rem; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); margin: 24px 0 10px; font-weight: 800; }
+.breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.breakdown li {
+  display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start;
+  padding: 12px; border-radius: 14px; background: rgba(0, 0, 0, .22); border: 1px solid var(--line);
+}
+.breakdown .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 900; color: #0d1517; }
+.breakdown .mark.correct { background: var(--ok); }
+.breakdown .mark.wrong { background: var(--bad); }
+.breakdown .mark.timeout { background: #c9cfc7; }
+.breakdown .bq { font-weight: 700; line-height: 1.3; font-size: .95rem; }
+.breakdown .ba { margin-top: 6px; font-size: .86rem; color: var(--ink-dim); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.breakdown .ba b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats-grid .stat-chip { text-align: center; }
+.dist { display: grid; gap: 5px; }
+.dist-row { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: center; font-size: .82rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.dist-bar {
+  height: 20px; border-radius: 6px; background: rgba(244, 239, 226, .16); min-width: 26px;
+  display: flex; align-items: center; justify-content: flex-end; padding: 0 7px; font-weight: 800; color: var(--ink);
+  font-size: .76rem; transition: width .8s cubic-bezier(.2, .8, .2, 1);
+}
+.dist-bar.today { background: var(--amber); color: #1d1504; }
+.share-box {
+  margin: 0; padding: 14px 16px; border-radius: 14px; background: rgba(0, 0, 0, .3); border: 1px dashed rgba(244, 239, 226, .2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; white-space: pre-wrap; line-height: 1.5;
+  user-select: all; -webkit-user-select: all;
+}
+.actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 12px; }
+.actions .btn-home { grid-column: 1 / -1; }
+
+/* =========================================================================
+   Toast
+   ========================================================================= */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 20;
+  transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+  background: var(--ink); color: #121a1a; font-weight: 800; padding: 12px 20px; border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4); transition: transform .3s ease, opacity .3s ease; max-width: calc(100% - 32px); text-align: center;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+
+/* ---------- points / closeness ---------- */
+.run-score { margin-left: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 200, 61, .14); color: var(--amber); font-size: .8rem; letter-spacing: .08em; display: inline-block; font-variant-numeric: tabular-nums; }
+.run-score.bump { animation: bump .5s ease; }
+@keyframes bump { 40% { transform: scale(1.25); background: rgba(255, 200, 61, .35); } }
+.pts-earned { margin-left: auto; font-family: var(--display); font-size: clamp(1.5rem, 5vw, 2rem); color: var(--ink); font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: 0; }
+.pts-earned small { font-size: .45em; color: var(--ink-faint); }
+.meter { height: 10px; border-radius: 99px; background: rgba(244, 239, 226, .1); margin-top: 12px; overflow: hidden; }
+.meter span { display: block; height: 100%; width: var(--w); border-radius: inherit; background: var(--bad); animation: meterIn .9s cubic-bezier(.2, .8, .2, 1) both; }
+.reveal.correct .meter span { background: var(--ok); }
+.reveal.close .meter span { background: var(--amber); }
+@keyframes meterIn { from { width: 0; } }
+.reveal.close .verdict { color: var(--amber); }
+.reveal.close .badge { background: rgba(255, 200, 61, .16); }
+.pip.close { background: var(--amber); opacity: .75; }
+.answer-input.is-close { border-color: var(--amber); background: rgba(255, 200, 61, .1); }
+.tile.close, .breakdown .mark.close { background: var(--amber); }
+.tile { font-size: .95rem; width: 50px; }
+.bpts { margin-left: auto; font-weight: 900; font-family: var(--display); }
+.bpts.correct { color: var(--ok); } .bpts.close { color: var(--amber); } .bpts.wrong { color: var(--bad); } .bpts.timeout { color: var(--ink-faint); }
+.dist-row { grid-template-columns: 44px 1fr; }
+
+/* ---------- Responsive tweaks ---------- */
+@media (max-width: 480px) {
+  .btn { padding: 15px 20px; font-size: .92rem; }
+  .timer { width: 50px; height: 50px; }
+  .tile { width: 40px; height: 40px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .dock { padding: 12px; }
+  .answer-input { height: 58px; }
+}
+@media (max-height: 640px) {
+  .q-card { padding: 14px 16px; }
+  .sky-gap { min-height: 50px; }
+}
+
+/* ---------- Reduced motion: keep feedback, drop the movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .tile { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- The animated tornado world. Purely decorative, always behind the UI. -->
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<main id="app">
+
+  <!-- ============================ MENU ============================ -->
+  <section id="screen-menu" class="screen" aria-labelledby="logo">
+    <div class="menu-card panel">
+      <h1 class="logo" id="logo">DAIL<span class="o-swirl">O</span>CITY</h1>
+      <p class="tagline">5 questions. One tornado. Total chaos.</p>
+      <span class="date-pill" id="menu-date">Daily challenge</span>
+
+      <ul class="rules">
+        <li><span class="rule-ico" aria-hidden="true">5</span><span><b>Five numerical questions</b> — the same five for everyone today.</span></li>
+        <li><span class="rule-ico" aria-hidden="true">15</span><span><b>15 seconds each.</b> Run out of time and the storm takes it.</span></li>
+        <li><span class="rule-ico" aria-hidden="true">1</span><span><b>One guess only.</b> Your answer locks the moment you submit.</span></li>
+        <li><span class="rule-ico" aria-hidden="true">◎</span><span><b>Closer scores more.</b> Up to 100 points a question, 500 in total.</span></li>
+      </ul>
+
+      <div class="stat-row" aria-label="Your stats">
+        <div class="stat-chip"><span class="v" id="m-streak">0</span><span class="k">Streak</span></div>
+        <div class="stat-chip"><span class="v" id="m-best">—</span><span class="k">Best score</span></div>
+        <div class="stat-chip"><span class="v" id="m-played">0</span><span class="k">Played</span></div>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="btn-start" type="button">Start Daily Challenge</button>
+      <p class="menu-note" id="menu-note" aria-live="polite"></p>
+      <p class="storage-warn" id="storage-warn" hidden>Your browser is blocking local storage, so progress can't be saved on this device.</p>
+    </div>
+    <div class="ground-footer ground-anchor">Next storm in <b class="next-countdown">--:--:--</b></div>
+  </section>
+
+  <!-- ============================ GAME ============================ -->
+  <section id="screen-game" class="screen" aria-label="Daily challenge">
+    <div class="game-col">
+      <header class="hud panel">
+        <div class="q-counter" id="q-counter">Question <b>1</b> of 5</div>
+        <div class="timer" id="timer" role="timer" aria-label="Time remaining">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="track" cx="24" cy="24" r="20" fill="none" stroke-width="5"></circle>
+            <circle class="bar" id="timer-bar" cx="24" cy="24" r="20" fill="none" stroke-width="5"></circle>
+          </svg>
+          <span class="num" id="timer-num" aria-hidden="true">15</span>
+        </div>
+        <ol class="pips" id="pips" aria-label="Progress"></ol>
+      </header>
+
+      <article class="q-card panel" id="q-card" aria-live="polite">
+        <div class="q-meta">
+          <span class="chip" id="q-cat">Category</span>
+          <span class="chip soft" id="q-hint">Exact whole number</span>
+        </div>
+        <h2 class="q-text" id="q-text">…</h2>
+        <div id="reveal" hidden></div>
+      </article>
+
+      <!-- Open sky between the question and the ground: the tornado lives here -->
+      <div class="sky-gap" aria-hidden="true"></div>
+
+      <div class="dock panel ground-anchor" id="dock">
+        <div class="one-shot" id="one-shot"><span class="dot" aria-hidden="true"></span><span id="one-shot-text">One guess only — it locks on submit</span></div>
+        <form id="answer-form" novalidate autocomplete="off">
+          <div class="input-row">
+            <button type="button" class="icon-btn" id="btn-sign" aria-label="Toggle negative sign">±</button>
+            <div class="input-wrap">
+              <label for="answer" class="sr-only" id="answer-label">Your numerical answer</label>
+              <input id="answer" class="answer-input" type="text" inputmode="decimal" enterkeyhint="send"
+                     placeholder="Your answer" maxlength="18" spellcheck="false" autocomplete="off"
+                     aria-describedby="input-help">
+              <span class="unit" id="unit" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="input-help" id="input-help"><span id="help-left">Type a number, then submit.</span><span class="reads" id="help-right"></span></div>
+          <button type="submit" class="btn btn-primary btn-block" id="btn-submit" disabled>Submit Answer</button>
+          <button type="button" class="btn btn-primary btn-block btn-continue" id="btn-continue" hidden>
+            <span id="continue-label">Continue</span><span class="progress" id="continue-progress" aria-hidden="true"></span>
+          </button>
+        </form>
+        <span class="sr-only" id="sr-timer" aria-live="assertive"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ RESULTS ============================ -->
+  <section id="screen-results" class="screen" aria-labelledby="results-title">
+    <div class="results-card panel">
+      <div class="results-head">
+        <div class="kicker" id="r-date">Daily challenge</div>
+        <h2 id="results-title" tabindex="-1">Storm report</h2>
+        <div class="big-score" aria-live="polite"><span id="r-score">0</span><small>/500</small></div>
+        <div class="pct" id="r-pct">0%</div>
+        <p class="score-msg" id="r-msg"></p>
+        <div class="tiles" id="r-tiles" aria-hidden="true"></div>
+      </div>
+
+      <div class="section-title">Your answers</div>
+      <ol class="breakdown" id="r-breakdown"></ol>
+
+      <div class="section-title">Your stats</div>
+      <div class="stats-grid">
+        <div class="stat-chip"><span class="v" id="s-streak">0</span><span class="k">Current streak</span></div>
+        <div class="stat-chip"><span class="v" id="s-beststreak">0</span><span class="k">Best streak</span></div>
+        <div class="stat-chip"><span class="v" id="s-best">0</span><span class="k">Best score</span></div>
+        <div class="stat-chip"><span class="v" id="s-played">0</span><span class="k">Played</span></div>
+        <div class="stat-chip"><span class="v" id="s-avg">0</span><span class="k">Avg score</span></div>
+        <div class="stat-chip"><span class="v" id="s-perfect">0</span><span class="k">Bullseyes</span></div>
+      </div>
+
+      <div class="section-title">Score distribution</div>
+      <div class="dist" id="r-dist"></div>
+
+      <div class="section-title">Share</div>
+      <pre class="share-box" id="share-box" aria-label="Share text preview"></pre>
+      <div class="actions">
+        <button class="btn btn-primary" id="btn-share" type="button">Share Result</button>
+        <button class="btn btn-ghost" id="btn-copy" type="button" aria-label="Copy result to clipboard">Copy</button>
+        <button class="btn btn-ghost btn-home" id="btn-home" type="button">Main Menu</button>
+      </div>
+    </div>
+    <div class="ground-footer ground-anchor">Next storm in <b class="next-countdown">--:--:--</b></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* =========================================================================
+   1. CONSTANTS & SMALL UTILITIES
+   ========================================================================= */
+const NUM_QUESTIONS = 5;
+const QUESTION_TIME_MS = 15000;
+const AUTO_ADVANCE_MS = 6000;
+const STORAGE_KEY = 'dailocity:v1';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const coarsePointer = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
+
+/* ---------- Dates (local calendar days) ---------- */
+function dateKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function isDateKey(k) { return typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k); }
+function keyToDate(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); }
+function shiftKey(k, days) { const d = keyToDate(k); d.setDate(d.getDate() + days); return dateKey(d); }
+function dayNumber(k) { const [y, m, d] = k.split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 86400000); }
+function prettyDate(k) {
+  return keyToDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+function msUntilMidnight() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return next - now;
+}
+function hms(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+/* ---------- Deterministic PRNG (same output for everyone on a date) ---------- */
+function hashSeed(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function seededShuffle(arr, seedStr) {
+  const rnd = mulberry32(hashSeed(seedStr));
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* =========================================================================
+   2. QUESTION BANK
+   a   = correct answer
+   tol = accepted absolute tolerance (0 = exact)
+   plain = display without thousands separators (years)
+   hint  = optional custom precision label (otherwise generated)
+   ========================================================================= */
+const CATEGORIES = [
+  { id: 'science', label: 'Science & Nature' },
+  { id: 'geo', label: 'Geography' },
+  { id: 'space', label: 'Space' },
+  { id: 'math', label: 'Mathematics' },
+  { id: 'history', label: 'History & Knowledge' }
+];
+
+const QUESTION_BANK = [
+  // ---- Science & nature ----
+  { id: 'sci-bones', cat: 'science', q: 'How many bones are in a typical adult human skeleton?', a: 206, tol: 0, unit: 'bones', info: 'Adults have 206 bones; babies start with around 300 that fuse as they grow.' },
+  { id: 'sci-boil-f', cat: 'science', q: 'What is the boiling point of water at sea level, in degrees Fahrenheit?', a: 212, tol: 0, unit: '°F', info: 'Water boils at 212 °F (100 °C) at standard sea-level pressure.' },
+  { id: 'sci-carbon', cat: 'science', q: 'What is the atomic number of carbon?', a: 6, tol: 0, unit: '', info: 'Carbon has 6 protons, giving it atomic number 6.' },
+  { id: 'sci-chromo', cat: 'science', q: 'How many chromosomes are in a typical human body cell?', a: 46, tol: 0, unit: '', info: 'Human body cells carry 23 pairs, which is 46 chromosomes.' },
+  { id: 'sci-octo', cat: 'science', q: 'How many hearts does an octopus have?', a: 3, tol: 0, unit: 'hearts', info: 'Two hearts pump blood through the gills and a third pumps it around the body.' },
+  { id: 'sci-gold', cat: 'science', q: 'What is the atomic number of gold?', a: 79, tol: 0, unit: '', info: 'Gold (Au) has 79 protons.' },
+  { id: 'sci-cf', scale: 25, cat: 'science', q: 'At what temperature do the Celsius and Fahrenheit scales show the same number?', a: -40, tol: 0, unit: '°', info: '−40 °C is exactly −40 °F, the one point where the two scales meet.' },
+  { id: 'sci-abszero', scale: 10, cat: 'science', q: 'What is absolute zero in degrees Celsius? Give two decimal places.', a: -273.15, tol: 0, unit: '°C', info: 'Absolute zero is 0 K, which is defined as −273.15 °C.' },
+  { id: 'sci-elements', cat: 'science', q: 'How many chemical elements are on the periodic table, counting all officially named elements?', a: 118, tol: 0, unit: '', info: 'Oganesson (118) completed the seventh row in 2016.' },
+  { id: 'sci-teeth', cat: 'science', q: 'How many teeth are in a full adult human set, including wisdom teeth?', a: 32, tol: 0, unit: 'teeth', info: 'A full adult set has 32 teeth, including four wisdom teeth.' },
+  { id: 'sci-ph', scale: 4, cat: 'science', q: 'What is the pH of pure water at 25 °C?', a: 7, tol: 0, unit: 'pH', info: 'Pure water at 25 °C is neutral, with a pH of 7.' },
+  { id: 'sci-light', cat: 'science', q: 'How fast does light travel in a vacuum, in kilometres per second?', a: 299792, tol: 1000, unit: 'km/s', info: 'Exactly 299,792.458 km/s, by definition of the metre.' },
+  { id: 'sci-insect', cat: 'science', q: 'How many legs does an adult insect have?', a: 6, tol: 0, unit: 'legs', info: 'All adult insects have six legs on three body segments; spiders, with eight, are not insects.' },
+  { id: 'sci-sound', cat: 'science', q: 'Roughly how fast does sound travel through dry air at 20 °C, in metres per second?', a: 343, tol: 5, unit: 'm/s', info: 'Sound moves at about 343 m/s in dry air at 20 °C.' },
+
+  // ---- Geography ----
+  { id: 'geo-everest', cat: 'geo', q: 'How tall is Mount Everest, in metres?', a: 8849, tol: 50, unit: 'm', info: 'The 2020 China–Nepal survey measured 8,848.86 m.' },
+  { id: 'geo-africa', cat: 'geo', q: 'How many UN member states are in Africa?', a: 54, tol: 0, unit: '', info: 'Africa has 54 UN member states, more than any other continent.' },
+  { id: 'geo-usstates', cat: 'geo', q: 'How many states make up the United States?', a: 50, tol: 0, unit: 'states', info: 'Hawaii became the 50th state in 1959.' },
+  { id: 'geo-nile', cat: 'geo', q: 'How long is the River Nile, in kilometres?', a: 6650, tol: 200, unit: 'km', info: 'The Nile is usually given as about 6,650 km long.' },
+  { id: 'geo-germany', cat: 'geo', q: 'How many countries share a land border with Germany?', a: 9, tol: 0, unit: '', info: 'Denmark, Poland, Czechia, Austria, Switzerland, France, Luxembourg, Belgium and the Netherlands.' },
+  { id: 'geo-canada', cat: 'geo', q: 'How many provinces does Canada have, not counting its territories?', a: 10, tol: 0, unit: '', info: 'Canada has 10 provinces and 3 territories.' },
+  { id: 'geo-baikal', cat: 'geo', q: 'What is the maximum depth of Lake Baikal, the world’s deepest lake, in metres?', a: 1642, tol: 50, unit: 'm', info: 'Lake Baikal reaches about 1,642 m at its deepest point.' },
+  { id: 'geo-australia', cat: 'geo', q: 'How many states does Australia have, not counting its territories?', a: 6, tol: 0, unit: '', info: 'NSW, Victoria, Queensland, South Australia, Western Australia and Tasmania.' },
+  { id: 'geo-eu', cat: 'geo', q: 'How many member countries does the European Union have?', a: 27, tol: 0, unit: '', info: 'The EU has had 27 members since the UK left in 2020.' },
+  { id: 'geo-badwater', cat: 'geo', q: 'Badwater Basin in Death Valley is North America’s lowest point. What is its elevation relative to sea level, in metres?', a: -86, tol: 2, unit: 'm', info: 'Badwater Basin sits about 85.5 m (282 ft) below sea level.' },
+  { id: 'geo-equator', cat: 'geo', q: 'What is Earth’s circumference around the equator, in kilometres?', a: 40075, tol: 100, unit: 'km', info: 'The equatorial circumference is about 40,075 km.' },
+  { id: 'geo-greatlakes', cat: 'geo', q: 'How many Great Lakes are there in North America?', a: 5, tol: 0, unit: 'lakes', info: 'Superior, Michigan, Huron, Erie and Ontario.' },
+  { id: 'geo-challenger', cat: 'geo', q: 'How deep is the Challenger Deep, the deepest known point in the ocean, in metres?', a: 10935, tol: 200, unit: 'm', info: 'Recent surveys put it at roughly 10,900–10,950 m.' },
+  { id: 'geo-baltic', cat: 'geo', q: 'How many countries have a coastline on the Baltic Sea?', a: 9, tol: 0, unit: '', info: 'Sweden, Finland, Russia, Estonia, Latvia, Lithuania, Poland, Germany and Denmark.' },
+
+  // ---- Space & astronomy ----
+  { id: 'spc-planets', cat: 'space', q: 'How many planets are in our Solar System?', a: 8, tol: 0, unit: 'planets', info: 'Eight, since Pluto was reclassified as a dwarf planet in 2006.' },
+  { id: 'spc-moondist', cat: 'space', q: 'What is the average distance from Earth to the Moon, in kilometres?', a: 384400, tol: 5000, unit: 'km', info: 'The average Earth–Moon distance is about 384,400 km.' },
+  { id: 'spc-sunlight', cat: 'space', q: 'How many minutes does sunlight take to reach Earth? Round to the nearest whole minute.', a: 8, tol: 0, unit: 'min', info: 'About 8 minutes 20 seconds, so 8 to the nearest minute.' },
+  { id: 'spc-apollo', cat: 'space', q: 'In what year did Apollo 11 land the first humans on the Moon?', a: 1969, tol: 0, unit: '', plain: true, info: 'Apollo 11 landed on 20 July 1969.' },
+  { id: 'spc-marsyear', cat: 'space', q: 'How many Earth days does Mars take to orbit the Sun once?', a: 687, tol: 1, unit: 'days', info: 'A Martian year lasts about 687 Earth days.' },
+  { id: 'spc-marsmoons', cat: 'space', q: 'How many moons does Mars have?', a: 2, tol: 0, unit: 'moons', info: 'Phobos and Deimos.' },
+  { id: 'spc-gravity', scale: 1.5, cat: 'space', q: 'What is the standard acceleration due to gravity at Earth’s surface, in m/s²? Give one decimal place.', a: 9.8, tol: 0.05, unit: 'm/s²', hint: 'One decimal place', info: 'Standard gravity is 9.80665 m/s², which is 9.8 to one decimal place.' },
+  { id: 'spc-tilt', scale: 4, cat: 'space', q: 'What is Earth’s axial tilt, in degrees? Give one decimal place.', a: 23.4, tol: 0.05, unit: '°', hint: 'One decimal place', info: 'Earth is tilted about 23.44°, which is 23.4 to one decimal place.' },
+  { id: 'spc-sputnik', cat: 'space', q: 'In what year was Sputnik 1, the first artificial satellite, launched?', a: 1957, tol: 0, unit: '', plain: true, info: 'The Soviet Union launched Sputnik 1 on 4 October 1957.' },
+  { id: 'spc-venus', cat: 'space', q: 'What is the average surface temperature on Venus, in °C?', a: 464, tol: 20, unit: '°C', info: 'Venus averages about 464 °C, hot enough to melt lead.' },
+  { id: 'spc-earthdiam', cat: 'space', q: 'What is Earth’s mean diameter, in kilometres?', a: 12742, tol: 100, unit: 'km', info: 'Earth’s mean diameter is about 12,742 km.' },
+  { id: 'spc-moonwalkers', cat: 'space', q: 'How many people have walked on the Moon?', a: 12, tol: 0, unit: 'people', info: 'Twelve astronauts walked on the Moon across six Apollo missions (1969–1972).' },
+  { id: 'spc-hubble', cat: 'space', q: 'In what year was the Hubble Space Telescope launched?', a: 1990, tol: 0, unit: '', plain: true, info: 'Hubble was launched aboard Space Shuttle Discovery in April 1990.' },
+  { id: 'spc-pluto', cat: 'space', q: 'In what year was Pluto reclassified as a dwarf planet?', a: 2006, tol: 0, unit: '', plain: true, info: 'The International Astronomical Union reclassified Pluto in August 2006.' },
+  { id: 'spc-lightyear', scale: 3, cat: 'space', q: 'How far does light travel in one year, in trillions of kilometres? Give one decimal place.', a: 9.5, tol: 0.05, unit: 'tn km', hint: 'One decimal place', info: 'One light-year is about 9.46 trillion km, which is 9.5 to one decimal place.' },
+
+  // ---- Mathematics ----
+  { id: 'mth-17x23', cat: 'math', q: 'What is 17 × 23?', a: 391, tol: 0, unit: '', info: '17 × 23 = 17 × 20 + 17 × 3 = 340 + 51 = 391.' },
+  { id: 'mth-sqrt1296', cat: 'math', q: 'What is the square root of 1,296?', a: 36, tol: 0, unit: '', info: '36 × 36 = 1,296.' },
+  { id: 'mth-hexagon', cat: 'math', q: 'What do the interior angles of a hexagon add up to, in degrees?', a: 720, tol: 0, unit: '°', info: '(n − 2) × 180° = 4 × 180° = 720°.' },
+  { id: 'mth-2pow12', cat: 'math', q: 'What is 2 to the power of 12?', a: 4096, tol: 0, unit: '', info: '2¹⁰ = 1,024, and × 4 = 4,096.' },
+  { id: 'mth-pi', scale: 0.02, cat: 'math', q: 'What is π rounded to four decimal places?', a: 3.1416, tol: 0, unit: '', info: 'π = 3.14159265…, which rounds to 3.1416.' },
+  { id: 'mth-primes', cat: 'math', q: 'How many prime numbers are there below 50?', a: 15, tol: 0, unit: 'primes', info: '2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47.' },
+  { id: 'mth-15pc', cat: 'math', q: 'What is 15% of 360?', a: 54, tol: 0, unit: '', info: '10% is 36 and 5% is 18, so 15% is 54.' },
+  { id: 'mth-cube', cat: 'math', q: 'How many edges does a cube have?', a: 12, tol: 0, unit: 'edges', info: 'A cube has 12 edges, 8 vertices and 6 faces.' },
+  { id: 'mth-decagon', cat: 'math', q: 'How many diagonals does a decagon (10-sided polygon) have?', a: 35, tol: 0, unit: '', info: 'n(n − 3) / 2 = 10 × 7 / 2 = 35.' },
+  { id: 'mth-neg', scale: 15, cat: 'math', q: 'What is 7 − 15 × 2?', a: -23, tol: 0, unit: '', info: 'Multiply first: 15 × 2 = 30, then 7 − 30 = −23.' },
+  { id: 'mth-sqrt2', scale: 0.02, cat: 'math', q: 'What is the square root of 2, rounded to three decimal places?', a: 1.414, tol: 0, unit: '', info: '√2 = 1.41421…, which rounds to 1.414.' },
+  { id: 'mth-gauss', cat: 'math', q: 'What is the sum of all whole numbers from 1 to 100?', a: 5050, tol: 0, unit: '', info: '50 pairs that each add up to 101: 50 × 101 = 5,050.' },
+  { id: 'mth-golden', scale: 0.02, cat: 'math', q: 'What is the golden ratio, rounded to three decimal places?', a: 1.618, tol: 0, unit: '', info: 'φ = (1 + √5) / 2 = 1.61803…, which rounds to 1.618.' },
+  { id: 'mth-seconds', cat: 'math', q: 'How many seconds are in one day?', a: 86400, tol: 0, unit: 's', info: '24 × 60 × 60 = 86,400.' },
+  { id: 'mth-fact5', cat: 'math', q: 'What is 5! (5 factorial)?', a: 120, tol: 0, unit: '', info: '5 × 4 × 3 × 2 × 1 = 120.' },
+
+  // ---- History & general knowledge ----
+  { id: 'his-berlin', cat: 'history', q: 'In what year did the Berlin Wall fall?', a: 1989, tol: 0, unit: '', plain: true, info: 'The Berlin Wall opened on 9 November 1989.' },
+  { id: 'his-titanic', cat: 'history', q: 'In what year did the RMS Titanic sink?', a: 1912, tol: 0, unit: '', plain: true, info: 'Titanic sank on 15 April 1912 on its maiden voyage.' },
+  { id: 'gen-piano', cat: 'history', q: 'How many keys are on a standard modern piano?', a: 88, tol: 0, unit: 'keys', info: '52 white keys and 36 black keys make 88.' },
+  { id: 'gen-football', cat: 'history', q: 'How many players does each side have on the pitch at the start of an association football (soccer) match?', a: 11, tol: 0, unit: 'players', info: 'Each team starts with 11 players, including the goalkeeper.' },
+  { id: 'his-columbus', cat: 'history', q: 'In what year did Columbus first reach the Americas?', a: 1492, tol: 0, unit: '', plain: true, info: 'Columbus landed in the Bahamas in October 1492.' },
+  { id: 'gen-chess', cat: 'history', q: 'How many squares are on a chessboard?', a: 64, tol: 0, unit: 'squares', info: 'An 8 × 8 grid gives 64 squares.' },
+  { id: 'his-ww2', cat: 'history', q: 'In what year did the Second World War end?', a: 1945, tol: 0, unit: '', plain: true, info: 'The war ended in 1945: in Europe in May, and with Japan’s surrender in September.' },
+  { id: 'his-100yrs', cat: 'history', q: 'How many years did the Hundred Years’ War actually last?', a: 116, tol: 0, unit: 'years', info: 'It ran from 1337 to 1453, which is 116 years.' },
+  { id: 'gen-iphone', cat: 'history', q: 'In what year was the first iPhone released?', a: 2007, tol: 0, unit: '', plain: true, info: 'The original iPhone went on sale in June 2007.' },
+  { id: 'gen-cards', cat: 'history', q: 'How many cards are in a standard deck, without jokers?', a: 52, tol: 0, unit: 'cards', info: 'Four suits of 13 cards each.' },
+  { id: 'his-eiffel', cat: 'history', q: 'In what year was the Eiffel Tower completed?', a: 1889, tol: 0, unit: '', plain: true, info: 'It was completed in 1889 for the Exposition Universelle in Paris.' },
+  { id: 'gen-violin', cat: 'history', q: 'How many strings does a standard violin have?', a: 4, tol: 0, unit: 'strings', info: 'The four strings are tuned G, D, A and E.' },
+  { id: 'his-magna', cat: 'history', q: 'In what year was Magna Carta sealed by King John?', a: 1215, tol: 0, unit: '', plain: true, info: 'King John sealed Magna Carta at Runnymede in June 1215.' },
+  { id: 'gen-dice', cat: 'history', q: 'What is the total number of pips on a standard six-sided die?', a: 21, tol: 0, unit: 'pips', info: '1 + 2 + 3 + 4 + 5 + 6 = 21.' },
+  { id: 'his-bastille', cat: 'history', q: 'In what year did the storming of the Bastille take place?', a: 1789, tol: 0, unit: '', plain: true, info: '14 July 1789, a defining moment of the French Revolution.' },
+  { id: 'his-rome', cat: 'history', q: 'In what year is the Western Roman Empire traditionally said to have fallen?', a: 476, tol: 0, unit: '', plain: true, info: 'Romulus Augustulus was deposed in AD 476.' }
+];
+const QUESTION_BY_ID = new Map(QUESTION_BANK.map(q => [q.id, q]));
+
+/**
+ * Deterministic daily selection: one question from each category.
+ * Each category's pool is walked through a seeded permutation, so the
+ * same question will not come back until that pool has been used up.
+ */
+function getDailyQuestionIds(key) {
+  const dn = dayNumber(key);
+  const ids = CATEGORIES.map(cat => {
+    const pool = QUESTION_BANK.filter(q => q.cat === cat.id).map(q => q.id);
+    const cycle = Math.floor(dn / pool.length);
+    const order = seededShuffle(pool, `dailocity|${cat.id}|cycle${cycle}`);
+    // Never open a new cycle with the question that closed the previous one.
+    const prevOrder = seededShuffle(pool, `dailocity|${cat.id}|cycle${cycle - 1}`);
+    if (order[0] === prevOrder[prevOrder.length - 1]) [order[0], order[1]] = [order[1], order[0]];
+    return order[((dn % pool.length) + pool.length) % pool.length];
+  });
+  return seededShuffle(ids, `dailocity|order|${key}`);
+}
+
+/* ---------- Number parsing, formatting and checking ---------- */
+function decimalsOf(n) {
+  const s = String(n);
+  return s.includes('.') ? s.split('.')[1].length : 0;
+}
+
+/**
+ * Parse what the player typed. Accepts "1234", "1,234", "1 234", "-3.5",
+ * "3,5" (decimal comma). Returns a finite number or null.
+ * preferDecimalComma: resolves "1,414" as 1.414 when the question expects a decimal.
+ */
+function parseAnswer(raw, preferDecimalComma = false) {
+  if (typeof raw !== 'string') return null;
+  let s = raw.trim().replace(/[\s_  ']/g, '').replace(/[−‒–—]/g, '-');
+  if (!s || s === '-') return null;
+  const hasDot = s.includes('.'), hasComma = s.includes(',');
+  if (hasDot && hasComma) {
+    if (!/^-?\d{1,3}(,\d{3})+\.\d+$/.test(s)) return null;
+    s = s.replace(/,/g, '');
+  } else if (hasComma) {
+    const thousands = /^-?\d{1,3}(,\d{3})+$/.test(s);
+    const singleDecimal = /^-?\d*,\d+$/.test(s);
+    if (thousands && !(preferDecimalComma && singleDecimal)) s = s.replace(/,/g, '');
+    else if (singleDecimal) s = s.replace(',', '.');
+    else return null;
+  }
+  if (!/^-?(\d+(\.\d+)?|\.\d+)$/.test(s)) return null;
+  const v = Number(s);
+  return Number.isFinite(v) ? v : null;
+}
+
+function formatNumber(v, plain = false) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+  const sign = v < 0 ? '−' : '';
+  const abs = Math.abs(v);
+  let body;
+  if (plain || abs < 10000) body = String(abs);
+  else body = abs.toLocaleString('en-US', { maximumFractionDigits: 6 });
+  return sign + body;
+}
+function withUnit(text, unit) {
+  if (!unit) return text;
+  return /^[°%]/.test(unit) ? text + unit : `${text} ${unit}`;
+}
+function precisionHint(q) {
+  if (q.hint) return q.hint;
+  if (q.tol > 0) return `100 pts within ±${withUnit(formatNumber(q.tol), q.unit)}`;
+  const d = decimalsOf(q.a);
+  if (d > 0) return `100 pts: exact to ${d} decimal place${d > 1 ? 's' : ''}`;
+  return '100 pts: exact number';
+}
+
+/* ---------- Closeness scoring ----------
+   Every question is worth up to 100 points.
+   - Inside the accepted tolerance (or exact)  → 100
+   - Otherwise points fall away smoothly with the distance beyond the tolerance:
+       points = 100 × (1 − distance / scale)²   (never below 0, capped at 99)
+   "scale" is the miss that scores zero. It is set per question where the
+   natural size of the number would be misleading (years, precise constants),
+   otherwise it is half the answer's size (a fifth for arithmetic), minimum 3. */
+const MAX_POINTS = 100;
+const MAX_TOTAL = MAX_POINTS * NUM_QUESTIONS;
+
+function closenessScale(q) {
+  if (q.scale) return q.scale;
+  if (q.plain) return 30;                                   // years: 30 years off scores 0
+  const rel = q.cat === 'math' ? 0.2 : 0.5;
+  return Math.max(Math.abs(q.a) * rel, 3, q.tol * 4);
+}
+function pointsFor(q, v) {
+  if (v === null || !Number.isFinite(v)) return 0;
+  const miss = Math.max(0, Math.abs(v - q.a) - q.tol);
+  if (miss <= 1e-9) return MAX_POINTS;
+  const f = Math.max(0, 1 - miss / closenessScale(q));
+  return Math.min(MAX_POINTS - 1, Math.round(MAX_POINTS * f * f));
+}
+/** Result tier used for colours and symbols. */
+function tierOf(points, timedOut) {
+  if (timedOut) return 'timeout';
+  if (points >= MAX_POINTS) return 'correct';
+  if (points >= 50) return 'close';
+  return 'wrong';
+}
+const totalPoints = answers => answers.reduce((sum, a) => sum + (a.p || 0), 0);
+
+/* =========================================================================
+   3. STORAGE — defensive load/save with schema sanitising
+   ========================================================================= */
+let storageOK = true;
+
+function freshData() {
+  return {
+    v: 2,
+    // dist: number of games per 100-point band (0–99, 100–199, … 400–499, 500)
+    stats: { streak: 0, bestStreak: 0, bestScore: 0, played: 0, totalPoints: 0, bullseyes: 0, lastCompleted: null, dist: [0, 0, 0, 0, 0, 0] },
+    today: null
+  };
+}
+
+function sanitize(raw) {
+  const out = freshData();
+  if (!raw || typeof raw !== 'object') return out;
+  const nat = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+
+  const s = raw.stats && typeof raw.stats === 'object' ? raw.stats : {};
+  // Streak data carries over from any version.
+  out.stats.streak = nat(s.streak);
+  out.stats.bestStreak = Math.max(nat(s.bestStreak), out.stats.streak);
+  out.stats.lastCompleted = isDateKey(s.lastCompleted) ? s.lastCompleted : null;
+  // Score data only carries over from the points-based version (v2);
+  // v1 scored out of 5 and can't be converted, so those totals start fresh.
+  if (raw.v === 2) {
+    out.stats.played = nat(s.played);
+    out.stats.bestScore = clamp(nat(s.bestScore), 0, MAX_TOTAL);
+    out.stats.totalPoints = Math.min(nat(s.totalPoints), out.stats.played * MAX_TOTAL);
+    out.stats.bullseyes = Math.min(nat(s.bullseyes), out.stats.played * NUM_QUESTIONS);
+    if (Array.isArray(s.dist) && s.dist.length === 6) out.stats.dist = s.dist.map(nat);
+  }
+
+  const t = raw.today;
+  if (t && typeof t === 'object' && isDateKey(t.date) && (t.status === 'playing' || t.status === 'complete')) {
+    const ids = Array.isArray(t.ids) && t.ids.length === NUM_QUESTIONS && t.ids.every(id => QUESTION_BY_ID.has(id)) && new Set(t.ids).size === NUM_QUESTIONS
+      ? t.ids.slice() : getDailyQuestionIds(t.date);
+    const answers = [];
+    if (Array.isArray(t.answers)) {
+      for (const a of t.answers.slice(0, NUM_QUESTIONS)) {
+        const valid = a && typeof a === 'object' && (a.v === null || (typeof a.v === 'number' && Number.isFinite(a.v)));
+        if (!valid) break;                      // stop at the first bad entry so answers stay aligned with questions
+        // Points and tier are always recomputed from the stored guess, never trusted from storage.
+        const q = QUESTION_BY_ID.get(ids[answers.length]);
+        const timedOut = a.v === null;
+        const p = timedOut ? 0 : pointsFor(q, a.v);
+        answers.push({ s: tierOf(p, timedOut), v: a.v, p });
+      }
+    }
+    let status = t.status;
+    if (status === 'complete' && answers.length !== NUM_QUESTIONS) status = 'playing';
+    out.today = {
+      date: t.date, ids, answers, status,
+      qIndex: Number.isInteger(t.qIndex) ? t.qIndex : -1,
+      qStart: typeof t.qStart === 'number' && Number.isFinite(t.qStart) ? t.qStart : null,
+      counted: t.counted === true && raw.v === 2
+    };
+  }
+  return out;
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return freshData();
+    return sanitize(JSON.parse(raw));
+  } catch (e) {
+    return freshData();
+  }
+}
+function saveData(d) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); storageOK = true; }
+  catch (e) { storageOK = false; }
+}
+(function probeStorage() {
+  try { const k = STORAGE_KEY + ':probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); }
+  catch (e) { storageOK = false; }
+})();
+
+/** Streak shown to the player: only "alive" if last completion was today or yesterday. */
+function liveStreak(stats, todayKey = dateKey()) {
+  if (!stats.lastCompleted) return 0;
+  if (stats.lastCompleted === todayKey || stats.lastCompleted === shiftKey(todayKey, -1)) return stats.streak;
+  return 0;
+}
+
+/* =========================================================================
+   4. THE TORNADO SCENE (canvas)
+   A grounded funnel wanders side to side, lifting debris off the ground
+   and spiralling it up into the vortex.
+   ========================================================================= */
+const Scene = (() => {
+  const canvas = $('#scene');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+  let groundY = 0, groundReady = false;
+  let reduced = reducedMotionQuery.matches;
+  let anchorEl = null;
+  let last = performance.now();
+  let time = 0;
+
+  // Tornado state
+  const T = { x: 0, vx: 0, target: 0, maxV: 80, lean: 0, spin: 0, spinBoost: 0, grabBoost: 0 };
+  let s = 1;          // scale factor
+  let Hf = 300;       // funnel height in px
+
+  let objects = [], debris = [], motes = [], clouds = [], tufts = [], hills = [], poles = [];
+  let spawnTimer = 0, flash = 0, bolt = null, shake = 0;
+
+  /* ---------- geometry helpers ---------- */
+  // h: 0 at ground → 1 at funnel top
+  function centerAt(h) {
+    return T.x + T.lean * h * h
+      + Math.sin(time * 1.3 + h * 3.2) * 10 * s * h
+      + Math.sin(time * 2.9 + h * 8.0) * 3 * s * h;
+  }
+  function radiusAt(h) {
+    const flare = h > 0.82 ? Math.pow((h - 0.82) / 0.18, 2) * 95 * s : 0;
+    return s * (13 + 140 * Math.pow(h, 1.55)) + flare + Math.sin(time * 5 + h * 14) * 1.5 * s;
+  }
+
+  /* ---------- world setup ---------- */
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nw = window.innerWidth, nh = window.innerHeight;
+    const widthChanged = nw !== W;
+    W = nw; H = nh;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (widthChanged) buildWorld();
+  }
+
+  function buildWorld() {
+    // Hills: two silhouette layers made from summed sines
+    hills = [0, 1].map(layer => {
+      const ph = [rand(0, 6), rand(0, 6), rand(0, 6)];
+      const pts = [];
+      const n = 48;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const v = 0.5 + 0.28 * Math.sin(u * 5.1 + ph[0]) + 0.16 * Math.sin(u * 11.3 + ph[1]) + 0.06 * Math.sin(u * 23 + ph[2]);
+        pts.push(v);
+      }
+      return pts;
+    });
+    // Telephone poles on the near hill
+    poles = [];
+    const pc = Math.max(3, Math.round(W / 260));
+    for (let i = 0; i < pc; i++) poles.push((i + 0.5) / pc + rand(-0.04, 0.04));
+    // Grass tufts along the horizon
+    tufts = [];
+    for (let x = 4; x < W; x += rand(10, 22)) tufts.push({ x, h: rand(5, 12), ph: rand(0, 6) });
+    // Storm clouds
+    clouds = [];
+    const cc = Math.round(W / 90) + 6;
+    for (let i = 0; i < cc; i++) clouds.push({ x: rand(-100, W + 100), y: rand(-30, 70), r: rand(70, 170), sp: rand(4, 14), shade: rand(0.55, 0.95) });
+    // Base debris ring
+    debris = [];
+    for (let i = 0; i < 30; i++) debris.push({ a: rand(0, Math.PI * 2), r: rand(14, 60), h: rand(0, 40), sp: rand(2.5, 5.5), sz: rand(1, 2.6), ph: rand(0, 6) });
+    // Floating dust motes
+    motes = [];
+    for (let i = 0; i < 26; i++) motes.push(newMote(true));
+    // Ground objects
+    if (!objects.length) {
+      T.x = W * rand(0.25, 0.75); T.target = T.x;
+      const n = targetObjectCount();
+      for (let i = 0; i < n; i++) spawnObject(true);
+    } else {
+      objects.forEach(o => { if (o.x > W - 10) o.x = rand(20, W - 20); });
+      T.x = clamp(T.x, W * 0.1, W * 0.9);
+    }
+  }
+
+  function targetObjectCount() {
+    const n = clamp(Math.round(W / 75), 8, 20);
+    return reduced ? Math.round(n * 0.6) : n;
+  }
+
+  function newMote(anywhere) {
+    return {
+      x: anywhere ? rand(0, W) : (Math.random() < 0.5 ? -10 : W + 10),
+      yf: rand(0.15, 0.95),                 // fraction of funnel height above ground
+      vx: rand(-14, 14), sz: rand(0.8, 2), a: rand(0.15, 0.45), ph: rand(0, 6)
+    };
+  }
+
+  /* ---------- ground objects ---------- */
+  const LEAF_COLORS = ['#c8a23a', '#9fb04a', '#d27a2c', '#7f9a3d', '#b5532b', '#e0b84a'];
+  const STONE_COLORS = ['#8b8a80', '#6f716a', '#a19d8f', '#5d5e58'];
+
+  function spawnObject(immediate) {
+    let x = rand(20, W - 20), tries = 0;
+    while (Math.abs(x - T.x) < 150 * s && tries++ < 8) x = rand(20, W - 20);
+    const type = pick(['leaf', 'leaf', 'leaf', 'paper', 'coin', 'stone', 'box', 'twig', 'paper', 'stone']);
+    const o = {
+      type, x, depth: rand(-5, 5), rot: rand(-0.6, 0.6), state: immediate ? 'rest' : 'drop',
+      age: 0, alpha: immediate ? 1 : 0, pickR: rand(0.75, 1.2),
+      wob: rand(0, 6), jit: 0, spinPh: rand(0, 6)
+    };
+    switch (type) {
+      case 'leaf': o.sz = rand(6, 10); o.color = pick(LEAF_COLORS); break;
+      case 'paper': o.sz = rand(8, 11); o.color = Math.random() < 0.7 ? '#efe9da' : '#f6d98a'; break;
+      case 'coin': o.sz = rand(4, 5.5); o.color = '#f2c14e'; o.rot = 0; break;
+      case 'stone': {
+        o.sz = rand(4, 8); o.color = pick(STONE_COLORS);
+        o.pts = []; const k = 7;
+        for (let i = 0; i < k; i++) { const a = (i / k) * Math.PI * 2; const r = rand(0.75, 1.05); o.pts.push([Math.cos(a) * r, Math.sin(a) * r * 0.75]); }
+        break;
+      }
+      case 'box': o.sz = rand(7, 10); o.color = pick(['#a0713f', '#b8864b', '#8c6034']); o.rot = rand(-0.15, 0.15); break;
+      case 'twig': o.sz = rand(10, 16); o.color = '#6b4a2b'; break;
+    }
+    o.restRot = o.rot;
+    objects.push(o);
+  }
+
+  function startLift(o) {
+    const c0 = centerAt(0);
+    const dx = o.x - c0;
+    o.state = 'lift';
+    o.rad = Math.abs(dx);
+    o.ang = dx >= 0 ? 0 : Math.PI;
+    o.angV = rand(2.2, 3.4);
+    o.hgt = 0;
+    o.hv = rand(18, 34) * s;
+    o.acc = rand(45, 85) * s;
+    o.rotV = rand(4, 10) * (Math.random() < 0.5 ? -1 : 1);
+    o.vanishAt = rand(0.32, 0.78);
+  }
+
+  function updateObjects(dt) {
+    const c0 = centerAt(0);
+    const grabR = (radiusAt(0) * 2 + 34 * s) * (1 + T.grabBoost);
+    let resting = 0;
+
+    for (const o of objects) {
+      o.age += dt;
+      if (o.state === 'drop') {
+        o.alpha = Math.min(1, o.age / 0.45);
+        if (o.alpha >= 1) o.state = 'rest';
+      }
+      if (o.state === 'rest' || o.state === 'drop') {
+        resting++;
+        const dx = o.x - c0, d = Math.abs(dx), R = grabR * o.pickR;
+        if (d < R * 2.3) {
+          // Approaching wind: objects tremble and slide toward the funnel
+          const near = 1 - d / (R * 2.3);
+          o.wob += dt * (8 + near * 22);
+          o.jit = Math.sin(o.wob) * near * 0.55;
+          o.x -= Math.sign(dx) * near * near * 46 * s * dt;
+        } else {
+          o.jit *= 0.9;
+        }
+        if (d < R && o.state === 'rest') startLift(o);
+      } else if (o.state === 'lift') {
+        o.hv += o.acc * dt;
+        o.hgt += o.hv * dt;
+        const hn = Math.min(o.hgt / Hf, 1);
+        o.angV = Math.min(o.angV + dt * 2.6, 9.5);
+        o.ang += o.angV * dt * (1 + T.spinBoost * 0.25) * (reduced ? 0.5 : 1);
+        const targetR = radiusAt(hn) * 0.85;
+        o.rad = lerp(o.rad, targetR, 1 - Math.exp(-dt * 2.4));
+        o.rot += o.rotV * dt;
+        o.x = centerAt(hn) + Math.cos(o.ang) * o.rad;
+        o.front = Math.sin(o.ang) > 0;
+        if (hn > o.vanishAt) o.alpha -= dt * 1.5;
+        if (o.alpha <= 0) o.state = 'dead';
+      }
+    }
+    objects = objects.filter(o => o.state !== 'dead');
+
+    // Keep the ground stocked, a few at a time
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      if (resting < targetObjectCount()) spawnObject(false);
+      spawnTimer = rand(0.25, 0.8);
+    }
+  }
+
+  function objectY(o) {
+    if (o.state === 'lift') return groundY + o.depth - o.hgt + Math.sin(o.ang) * o.rad * 0.16 - o.sz * 0.3;
+    const drop = o.state === 'drop' ? (1 - o.alpha) * -14 : 0;
+    return groundY + o.depth - o.sz * 0.3 + drop;
+  }
+
+  function drawObject(o, alphaMul) {
+    const y = objectY(o);
+    ctx.save();
+    ctx.globalAlpha = clamp(o.alpha * alphaMul, 0, 1);
+    ctx.translate(o.x, y);
+    const lifting = o.state === 'lift';
+    const sc = lifting ? 1 - Math.min(o.hgt / Hf, 1) * 0.25 : 1;
+    ctx.scale(sc, sc);
+    ctx.rotate(o.rot + o.jit);
+    const z = o.sz;
+    switch (o.type) {
+      case 'leaf': {
+        if (lifting) ctx.scale(1, Math.max(0.25, Math.abs(Math.cos(o.rot * 1.3))));
+        ctx.fillStyle = o.color;
+        ctx.beginPath();
+        ctx.moveTo(-z, 0);
+        ctx.quadraticCurveTo(0, -z * 0.75, z, 0);
+        ctx.quadraticCurveTo(0, z * 0.75, -z, 0);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(40,30,10,.45)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(-z * 1.2, 0); ctx.lineTo(z * 0.8, 0); ctx.stroke();
+        break;
+      }
+      case 'paper': {
+        if (lifting) ctx.scale(1, Math.max(0.2, Math.abs(Math.cos(o.rot * 1.7))));
+        ctx.fillStyle = o.color;
+        ctx.fillRect(-z * 0.6, -z * 0.45, z * 1.2, z * 0.9);
+        ctx.fillStyle = 'rgba(60,70,80,.35)';
+        ctx.fillRect(-z * 0.45, -z * 0.2, z * 0.9, 1);
+        ctx.fillRect(-z * 0.45, z * 0.05, z * 0.7, 1);
+        break;
+      }
+      case 'coin': {
+        const flip = lifting ? Math.max(0.12, Math.abs(Math.cos(o.rot * 1.5))) : 0.45;
+        ctx.rotate(-(o.rot + o.jit));
+        ctx.fillStyle = '#c9952a';
+        ctx.beginPath(); ctx.ellipse(0, 0.8, z, z * flip, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = o.color;
+        ctx.beginPath(); ctx.ellipse(0, 0, z, z * flip, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.6)';
+        ctx.beginPath(); ctx.ellipse(-z * 0.3, -z * flip * 0.3, z * 0.3, z * flip * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'stone': {
+        ctx.fillStyle = o.color;
+        ctx.beginPath();
+        o.pts.forEach((p, i) => (i ? ctx.lineTo(p[0] * z, p[1] * z) : ctx.moveTo(p[0] * z, p[1] * z)));
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.18)';
+        ctx.beginPath(); ctx.ellipse(-z * 0.25, -z * 0.25, z * 0.35, z * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'box': {
+        ctx.fillStyle = o.color;
+        ctx.fillRect(-z / 2, -z / 2, z, z);
+        ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(z * 0.1, -z / 2, z * 0.4, z);
+        ctx.fillStyle = 'rgba(240,220,170,.7)'; ctx.fillRect(-z / 2, -1, z, 2);
+        break;
+      }
+      case 'twig': {
+        ctx.strokeStyle = o.color; ctx.lineCap = 'round'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-z / 2, 0); ctx.lineTo(z / 2, 0);
+        ctx.moveTo(z * 0.1, 0); ctx.lineTo(z * 0.3, -z * 0.25); ctx.stroke();
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
+  /* ---------- tornado movement ---------- */
+  function updateTornado(dt) {
+    const sW = clamp(W / 1000, 0.55, 1.3);
+    const lo = W * 0.12, hi = W * 0.88;
+    if (Math.abs(T.target - T.x) < 18 * s || T.target < lo || T.target > hi) {
+      // Head for the other side, with a random leg speed for natural variation
+      T.target = T.x < W / 2 ? rand(W * 0.55, hi) : rand(lo, W * 0.45);
+      T.maxV = rand(45, 110) * sW;
+    }
+    const surge = 0.75 + 0.35 * Math.sin(time * 0.7) + 0.15 * Math.sin(time * 1.9);
+    const maxV = T.maxV * surge * (reduced ? 0.35 : 1);
+    const desired = clamp((T.target - T.x) * 0.9, -maxV, maxV);
+    T.vx += (desired - T.vx) * Math.min(1, dt * 0.9);
+    T.x += T.vx * dt;
+    // The top of the funnel trails behind the moving base
+    T.lean = lerp(T.lean, clamp(-T.vx * 0.55, -70 * s, 70 * s), 1 - Math.exp(-dt * 1.5));
+    T.spinBoost *= Math.exp(-dt * 1.2);
+    T.grabBoost *= Math.exp(-dt * 0.9);
+    T.spin += dt * (3.2 + T.spinBoost) * (reduced ? 0.35 : 1);
+  }
+
+  /* ---------- drawing layers ---------- */
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, groundY);
+    g.addColorStop(0, '#0a1214');
+    g.addColorStop(0.45, '#1b2b28');
+    g.addColorStop(0.85, '#3f4a37');
+    g.addColorStop(1, '#6a6540');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, groundY + 2);
+    // eerie amber light on the horizon
+    const rg = ctx.createRadialGradient(W * 0.72, groundY, 10, W * 0.72, groundY, Math.max(W, H) * 0.6);
+    rg.addColorStop(0, 'rgba(255,196,96,.28)');
+    rg.addColorStop(1, 'rgba(255,196,96,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, groundY);
+  }
+
+  function drawClouds(dt) {
+    for (const c of clouds) {
+      c.x += c.sp * dt * (reduced ? 0.3 : 1);
+      if (c.x - c.r > W + 40) c.x = -c.r - 40;
+      const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+      g.addColorStop(0, `rgba(14,20,21,${c.shade})`);
+      g.addColorStop(0.6, `rgba(20,28,28,${c.shade * 0.55})`);
+      g.addColorStop(1, 'rgba(20,28,28,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+    }
+    // wall cloud the funnel hangs from
+    const tx = centerAt(1), ty = groundY - Hf;
+    const wg = ctx.createRadialGradient(tx, ty, 0, tx, ty, 230 * s + 60);
+    wg.addColorStop(0, 'rgba(12,17,18,.85)');
+    wg.addColorStop(1, 'rgba(12,17,18,0)');
+    ctx.fillStyle = wg;
+    ctx.beginPath(); ctx.ellipse(tx, ty, 260 * s + 80, 90 * s + 30, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawBolt(dt) {
+    if (!bolt) return;
+    bolt.life -= dt;
+    if (bolt.life <= 0) { bolt = null; return; }
+    const a = clamp(bolt.life / 0.35, 0, 1);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,252,230,${a})`;
+    ctx.shadowColor = 'rgba(255,240,180,.9)'; ctx.shadowBlur = 18;
+    ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    bolt.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1] * groundY) : ctx.moveTo(p[0], p[1] * groundY)));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHills() {
+    const layers = [
+      { pts: hills[0], base: 0, amp: 70 * s + 20, color: 'rgba(38,50,44,.95)' },
+      { pts: hills[1], base: 0, amp: 34 * s + 10, color: 'rgba(52,58,40,1)' }
+    ];
+    layers.forEach((L, li) => {
+      ctx.fillStyle = L.color;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY + 1);
+      const n = L.pts.length - 1;
+      for (let i = 0; i <= n; i++) ctx.lineTo((i / n) * W, groundY - L.base - L.pts[i] * L.amp);
+      ctx.lineTo(W, groundY + 1);
+      ctx.closePath(); ctx.fill();
+      if (li === 0) {
+        // little farmhouse silhouette on the far hills
+        const bx = W * 0.83, i = Math.round(0.83 * n);
+        const by = groundY - L.pts[i] * L.amp;
+        const bw = 22 * s + 6;
+        ctx.fillStyle = 'rgba(26,34,31,1)';
+        ctx.beginPath();
+        ctx.moveTo(bx - bw / 2, by + 4); ctx.lineTo(bx - bw / 2, by - bw * 0.45); ctx.lineTo(bx, by - bw * 0.85);
+        ctx.lineTo(bx + bw / 2, by - bw * 0.45); ctx.lineTo(bx + bw / 2, by + 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,200,90,.55)';
+        ctx.fillRect(bx - 2, by - bw * 0.3, 4, 4);
+      }
+    });
+    // telephone poles + sagging wires on the near hill
+    const L = layers[1], n = L.pts.length - 1;
+    const tops = poles.map(u => {
+      const i = clamp(Math.round(u * n), 0, n);
+      const x = u * W, base = groundY - L.pts[i] * L.amp;
+      return [x, base - (26 * s + 10)];
+    });
+    ctx.strokeStyle = 'rgba(30,34,26,.9)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    tops.forEach(([x, y]) => {
+      const i = clamp(Math.round((x / W) * n), 0, n);
+      ctx.moveTo(x, groundY - L.pts[i] * L.amp + 2); ctx.lineTo(x, y);
+      ctx.moveTo(x - 6, y + 3); ctx.lineTo(x + 6, y + 3);
+    });
+    ctx.stroke();
+    ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(30,34,26,.7)';
+    ctx.beginPath();
+    for (let i = 0; i < tops.length - 1; i++) {
+      const [x1, y1] = tops[i], [x2, y2] = tops[i + 1];
+      ctx.moveTo(x1, y1 + 3); ctx.quadraticCurveTo((x1 + x2) / 2, Math.max(y1, y2) + 14, x2, y2 + 3);
+    }
+    ctx.stroke();
+  }
+
+  function drawGround() {
+    const g = ctx.createLinearGradient(0, groundY - 3, 0, H);
+    g.addColorStop(0, '#8a7c44');
+    g.addColorStop(0.04, '#6e6436');
+    g.addColorStop(0.25, '#4a4426');
+    g.addColorStop(1, '#232114');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, groundY - 3, W, H - groundY + 3);
+    ctx.fillStyle = 'rgba(255,214,120,.22)';
+    ctx.fillRect(0, groundY - 3, W, 1.5);
+    // faint furrows for depth
+    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let k = 1; k <= 5; k++) { const y = groundY + 6 + k * k * 5; if (y < H) { ctx.moveTo(0, y); ctx.lineTo(W, y); } }
+    ctx.stroke();
+  }
+
+  function drawTufts() {
+    const c0 = centerAt(0);
+    ctx.strokeStyle = 'rgba(150,140,70,.85)'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const t of tufts) {
+      const dx = c0 - t.x;
+      const infl = Math.exp(-(dx * dx) / (2 * Math.pow(130 * s, 2)));
+      const bend = Math.sin(time * 1.6 + t.ph) * 1.6 + Math.sign(dx) * infl * t.h * 1.1;
+      for (let k = -1; k <= 1; k++) {
+        const bx = t.x + k * 2.2;
+        ctx.moveTo(bx, groundY - 1);
+        ctx.quadraticCurveTo(bx + bend * 0.3 + k, groundY - t.h * 0.6, bx + bend + k * 1.5, groundY - t.h * (1 - Math.abs(k) * 0.25));
+      }
+    }
+    ctx.stroke();
+  }
+
+  function drawBaseDust(front) {
+    const c0 = centerAt(0);
+    const rx = (front ? 56 : 82) * s + 20, ry = (front ? 15 : 24) * s + 6;
+    const g = ctx.createRadialGradient(c0, groundY, 0, c0, groundY, rx);
+    g.addColorStop(0, front ? 'rgba(170,150,110,.35)' : 'rgba(120,104,74,.6)');
+    g.addColorStop(1, 'rgba(120,104,74,0)');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(c0, groundY - (front ? 2 : 6) * s, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDebris(dt, front) {
+    const c0 = centerAt(0);
+    ctx.fillStyle = front ? 'rgba(90,72,44,.95)' : 'rgba(90,72,44,.55)';
+    for (const d of debris) {
+      if (!front) d.a += d.sp * dt * (1 + T.spinBoost * 0.3) * (reduced ? 0.4 : 1);
+      const sn = Math.sin(d.a);
+      if ((sn > 0) !== front) continue;
+      const hh = d.h * s * (0.6 + 0.4 * Math.sin(time * 2 + d.ph));
+      const x = c0 + Math.cos(d.a) * d.r * s;
+      const y = groundY - hh + sn * d.r * s * 0.22;
+      ctx.fillRect(x, y, d.sz, d.sz);
+    }
+  }
+
+  function drawFunnel() {
+    const N = 40;
+    const left = [], right = [];
+    for (let i = 0; i <= N; i++) {
+      const h = i / N, y = groundY - h * Hf, c = centerAt(h), r = radiusAt(h);
+      left.push([c - r, y]); right.push([c + r, y]);
+    }
+    const body = ctx.createLinearGradient(0, groundY, 0, groundY - Hf);
+    body.addColorStop(0, 'rgba(120,112,94,.80)');
+    body.addColorStop(0.3, 'rgba(142,140,126,.62)');
+    body.addColorStop(0.75, 'rgba(118,124,118,.40)');
+    body.addColorStop(1, 'rgba(70,80,78,0)');
+
+    ctx.beginPath();
+    ctx.moveTo(left[0][0], left[0][1]);
+    for (let i = 1; i <= N; i++) ctx.lineTo(left[i][0], left[i][1]);
+    for (let i = N; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = body;
+    ctx.fill();
+
+    // brighter core
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const h = i / N, c = centerAt(h) + radiusAt(h) * 0.12;
+      const r = radiusAt(h) * 0.42;
+      if (i === 0) ctx.moveTo(c - r, groundY); else ctx.lineTo(c - r, groundY - h * Hf);
+    }
+    for (let i = N; i >= 0; i--) {
+      const h = i / N, c = centerAt(h) + radiusAt(h) * 0.12;
+      ctx.lineTo(c + radiusAt(h) * 0.42, groundY - h * Hf);
+    }
+    ctx.closePath();
+    const core = ctx.createLinearGradient(0, groundY, 0, groundY - Hf);
+    core.addColorStop(0, 'rgba(215,205,180,.30)');
+    core.addColorStop(1, 'rgba(215,205,180,0)');
+    ctx.fillStyle = core;
+    ctx.fill();
+
+    // helical wind streaks (front side only)
+    const streak = ctx.createLinearGradient(0, groundY, 0, groundY - Hf);
+    streak.addColorStop(0, 'rgba(238,232,212,.42)');
+    streak.addColorStop(0.7, 'rgba(238,232,212,.16)');
+    streak.addColorStop(1, 'rgba(238,232,212,0)');
+    ctx.strokeStyle = streak;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.5 * s + 0.4;
+    const S = 7, P = 44;
+    ctx.beginPath();
+    for (let j = 0; j < S; j++) {
+      let pen = false;
+      for (let i = 0; i <= P; i++) {
+        const h = i / P;
+        const a = j * (Math.PI * 2 / S) + T.spin - h * 7.5;
+        const sn = Math.sin(a);
+        if (sn < 0.08) { pen = false; continue; }
+        const r = radiusAt(h) * 0.94;
+        const x = centerAt(h) + Math.cos(a) * r;
+        const y = groundY - h * Hf + sn * r * 0.12;
+        if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+      }
+    }
+    ctx.stroke();
+
+    // horizontal swirl bands
+    ctx.lineWidth = 1.1 * s + 0.3;
+    for (let i = 0; i < 14; i++) {
+      const h = (i + 0.5) / 14;
+      const r = radiusAt(h), c = centerAt(h), y = groundY - h * Hf;
+      const a0 = (T.spin * 1.6 * (1.3 - h) + i * 1.3) % (Math.PI * 2);
+      ctx.strokeStyle = `rgba(230,224,204,${0.22 * (1 - h * 0.85)})`;
+      ctx.beginPath();
+      ctx.ellipse(c, y, r, r * 0.15 + 1, 0, a0, a0 + 1.1);
+      ctx.stroke();
+    }
+
+    // soft dark edges give the funnel volume
+    ctx.strokeStyle = 'rgba(30,34,30,.28)';
+    ctx.lineWidth = 2.5 * s;
+    ctx.beginPath();
+    for (let i = 0; i <= N * 0.85; i++) (i ? ctx.lineTo(left[i][0], left[i][1]) : ctx.moveTo(left[i][0], left[i][1]));
+    ctx.moveTo(right[0][0], right[0][1]);
+    for (let i = 1; i <= N * 0.85; i++) ctx.lineTo(right[i][0], right[i][1]);
+    ctx.stroke();
+  }
+
+  function drawMotes(dt) {
+    ctx.fillStyle = 'rgba(230,220,190,1)';
+    for (const m of motes) {
+      const y = groundY - m.yf * Hf * 0.9;
+      const c = centerAt(m.yf * 0.9);
+      const dx = c - m.x;
+      const pull = Math.exp(-(dx * dx) / (2 * Math.pow(160 * s, 2)));
+      m.x += (m.vx + Math.sign(dx) * pull * 60 * s) * dt * (reduced ? 0.4 : 1);
+      if (Math.abs(dx) < radiusAt(m.yf) * 0.8) { Object.assign(m, newMote(false)); continue; }
+      if (m.x < -20 || m.x > W + 20) { Object.assign(m, newMote(false)); continue; }
+      ctx.globalAlpha = m.a;
+      ctx.fillRect(m.x, y + Math.sin(time * 1.3 + m.ph) * 6, m.sz, m.sz);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- main loop ---------- */
+  function updateGround(dt) {
+    let target = H * 0.82;
+    if (anchorEl && anchorEl.offsetParent !== null) {
+      const top = anchorEl.getBoundingClientRect().top;
+      target = top - (anchorEl.classList.contains('dock') ? 16 : -6);
+    }
+    target = clamp(target, H * 0.38, H - 10);
+    groundY = groundReady ? lerp(groundY, target, 1 - Math.exp(-dt * 9)) : target;
+    groundReady = true;
+    Hf = Math.max(120, groundY - 8);
+    s = clamp(Math.min(W / 760, (groundY - 30) / 420), 0.5, 1.15);
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    time += dt;
+
+    updateGround(dt);
+    updateTornado(dt);
+    updateObjects(dt);
+
+    ctx.save();
+    if (shake > 0 && !reduced) {
+      shake -= dt;
+      ctx.translate(rand(-4, 4) * shake * 2, rand(-3, 3) * shake * 2);
+    }
+    drawSky();
+    drawClouds(dt);
+    drawBolt(dt);
+    drawHills();
+    drawGround();
+    drawTufts();
+
+    // resting objects, then back half of everything orbiting
+    for (const o of objects) if (o.state !== 'lift') drawObject(o, 1);
+    drawBaseDust(false);
+    drawDebris(dt, false);
+    for (const o of objects) if (o.state === 'lift' && !o.front) drawObject(o, 0.55);
+
+    drawFunnel();
+
+    // front half of the orbit is in front of the funnel
+    drawDebris(dt, true);
+    for (const o of objects) if (o.state === 'lift' && o.front) drawObject(o, 1);
+    drawBaseDust(true);
+    drawMotes(dt);
+    ctx.restore();
+
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(255,250,225,${flash * 0.35})`;
+      ctx.fillRect(0, 0, W, H);
+      flash = Math.max(0, flash - dt * 3);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- reactions triggered by gameplay ---------- */
+  function react(kind) {
+    if (kind === 'correct') {
+      // The storm celebrates: spins up and greedily hoovers nearby debris
+      T.spinBoost = reduced ? 1 : 4;
+      T.grabBoost = reduced ? 0.4 : 1.4;
+    } else if (kind === 'close') {
+      T.spinBoost = reduced ? 0.6 : 2.2;
+      T.grabBoost = reduced ? 0.2 : 0.6;
+    } else if (kind === 'wrong') {
+      shake = reduced ? 0 : 0.45;
+      if (!reduced) {
+        flash = 1;
+        const bx = clamp(centerAt(1) + rand(-260, 260) * s, 30, W - 30);
+        const pts = [[bx, 0]];
+        let x = bx;
+        const steps = 9;
+        for (let i = 1; i <= steps; i++) { x += rand(-24, 24); pts.push([x, (i / steps) * 0.72]); }
+        bolt = { pts, life: 0.35 };
+      }
+      T.spinBoost = 1.5;
+    } else if (kind === 'timeout') {
+      T.spinBoost = 2;
+      shake = reduced ? 0 : 0.2;
+    }
+  }
+
+  function setAnchor(el) { anchorEl = el; }
+
+  function start() {
+    resize();
+    window.addEventListener('resize', resize);
+    const onChange = e => { reduced = e.matches; };
+    if (reducedMotionQuery.addEventListener) reducedMotionQuery.addEventListener('change', onChange);
+    else if (reducedMotionQuery.addListener) reducedMotionQuery.addListener(onChange);
+    last = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  return { start, react, setAnchor };
+})();
+
+/* =========================================================================
+   5. GAME CONTROLLER
+   ========================================================================= */
+const ui = {
+  screens: { menu: $('#screen-menu'), game: $('#screen-game'), results: $('#screen-results') },
+  start: $('#btn-start'), menuNote: $('#menu-note'), menuDate: $('#menu-date'),
+  mStreak: $('#m-streak'), mBest: $('#m-best'), mPlayed: $('#m-played'), storageWarn: $('#storage-warn'),
+  counter: $('#q-counter'), pips: $('#pips'), timer: $('#timer'), timerBar: $('#timer-bar'), timerNum: $('#timer-num'), srTimer: $('#sr-timer'),
+  card: $('#q-card'), cat: $('#q-cat'), hint: $('#q-hint'), qText: $('#q-text'), reveal: $('#reveal'),
+  dock: $('#dock'), form: $('#answer-form'), input: $('#answer'), unit: $('#unit'), sign: $('#btn-sign'),
+  helpLeft: $('#help-left'), helpRight: $('#help-right'), submit: $('#btn-submit'),
+  cont: $('#btn-continue'), contLabel: $('#continue-label'), contProg: $('#continue-progress'),
+  oneShotText: $('#one-shot-text'),
+  rDate: $('#r-date'), rTitle: $('#results-title'), rScore: $('#r-score'), rPct: $('#r-pct'), rMsg: $('#r-msg'), rTiles: $('#r-tiles'),
+  rBreak: $('#r-breakdown'), rDist: $('#r-dist'), shareBox: $('#share-box'),
+  sStreak: $('#s-streak'), sBestStreak: $('#s-beststreak'), sBest: $('#s-best'), sPlayed: $('#s-played'), sAvg: $('#s-avg'), sPerfect: $('#s-perfect'),
+  share: $('#btn-share'), copy: $('#btn-copy'), home: $('#btn-home'), toast: $('#toast')
+};
+
+const RING_LEN = 2 * Math.PI * 20;
+ui.timerBar.style.strokeDasharray = RING_LEN.toFixed(2);
+
+const game = {
+  data: loadData(),
+  questions: [],      // question objects for the active challenge
+  locked: true,       // true whenever the current question cannot accept input
+  deadline: 0,
+  timerHandle: null,
+  autoHandle: null,
+  continueReadyAt: 0,
+  lastAnnounced: null,
+  current: 'menu'
+};
+
+/* ---------- screen switching ---------- */
+function showScreen(name) {
+  Object.entries(ui.screens).forEach(([k, el]) => el.classList.toggle('active', k === name));
+  game.current = name;
+  const anchor = $('.ground-anchor', ui.screens[name]);
+  Scene.setAnchor(anchor);
+  window.scrollTo(0, 0);
+}
+
+/* ---------- toast ---------- */
+let toastHandle = null;
+function toast(msg) {
+  ui.toast.textContent = msg;
+  ui.toast.classList.add('show');
+  clearTimeout(toastHandle);
+  toastHandle = setTimeout(() => ui.toast.classList.remove('show'), 2600);
+}
+
+/* ---------- discard stale "today" data from a previous calendar day ---------- */
+function normaliseDay() {
+  const t = game.data.today;
+  if (t && t.date !== dateKey() && t.status === 'complete') {
+    game.data.today = null;
+    saveData(game.data);
+  }
+  // A challenge left unfinished on an earlier day is abandoned.
+  if (t && t.date !== dateKey() && t.status === 'playing' && game.current !== 'game') {
+    game.data.today = null;
+    saveData(game.data);
+  }
+}
+
+/* =========================================================================
+   MENU
+   ========================================================================= */
+function renderMenu() {
+  game.data = loadData();
+  normaliseDay();
+  const key = dateKey();
+  const st = game.data.stats;
+  ui.menuDate.textContent = `Daily challenge · ${prettyDate(key)}`;
+  ui.mStreak.textContent = liveStreak(st, key);
+  ui.mBest.textContent = st.played ? st.bestScore : '—';
+  ui.mPlayed.textContent = st.played;
+  ui.storageWarn.hidden = storageOK;
+
+  const t = game.data.today;
+  if (t && t.date === key && t.status === 'complete') {
+    const score = totalPoints(t.answers);
+    ui.start.textContent = 'View Today’s Result';
+    ui.start.dataset.mode = 'results';
+    ui.menuNote.innerHTML = `You scored <b>${score}/${MAX_TOTAL}</b> today. Next challenge in <b class="next-countdown">${hms(msUntilMidnight())}</b>`;
+  } else if (t && t.date === key && t.status === 'playing') {
+    ui.start.textContent = 'Resume Daily Challenge';
+    ui.start.dataset.mode = 'resume';
+    ui.menuNote.textContent = 'Your challenge is in progress — the clock keeps running.';
+  } else {
+    ui.start.textContent = 'Start Daily Challenge';
+    ui.start.dataset.mode = 'start';
+    ui.menuNote.textContent = 'Ready when you are. The timer starts as soon as the first question appears.';
+  }
+}
+
+function showMenu() {
+  clearTimers();
+  renderMenu();
+  showScreen('menu');
+  ui.start.focus({ preventScroll: true });
+}
+
+/* =========================================================================
+   GAMEPLAY
+   ========================================================================= */
+function startOrResume() {
+  game.data = loadData();          // re-read in case another tab changed things
+  normaliseDay();
+  const key = dateKey();
+  let t = game.data.today;
+
+  if (t && t.date === key && t.status === 'complete') { showResults(false); return; }
+  if (!t || t.date !== key) {
+    t = { date: key, ids: getDailyQuestionIds(key), answers: [], status: 'playing', qIndex: -1, qStart: null, counted: false };
+    game.data.today = t;
+    saveData(game.data);
+  }
+  enterGame();
+}
+
+function enterGame() {
+  const t = game.data.today;
+  game.questions = t.ids.map(id => QUESTION_BY_ID.get(id));
+  buildPips();
+  showScreen('game');
+  showQuestion();
+}
+
+function buildPips() {
+  ui.pips.innerHTML = '';
+  for (let i = 0; i < NUM_QUESTIONS; i++) {
+    const li = document.createElement('li');
+    li.className = 'pip';
+    ui.pips.appendChild(li);
+  }
+  updatePips();
+}
+
+function updatePips() {
+  const t = game.data.today;
+  $$('.pip', ui.pips).forEach((li, i) => {
+    const a = t.answers[i];
+    const isCur = i === t.answers.length && !game.locked;
+    li.className = 'pip' + (a ? ' ' + a.s : (isCur ? ' current' : ''));
+    const state = a ? (a.s === 'timeout' ? 'unanswered' : `${a.p} points`) : (isCur ? 'current' : 'upcoming');
+    li.setAttribute('aria-label', `Question ${i + 1}: ${state}`);
+  });
+}
+
+function showQuestion() {
+  clearTimers();
+  const t = game.data.today;
+  const i = t.answers.length;
+  if (i >= NUM_QUESTIONS) { finishChallenge(); return; }
+  const q = game.questions[i];
+
+  // Persist the moment this question first appeared, so a refresh can't reset the clock.
+  if (t.qIndex !== i || t.qStart === null) {
+    t.qIndex = i;
+    t.qStart = Date.now();
+    saveData(game.data);
+  }
+  game.deadline = t.qStart + QUESTION_TIME_MS;
+
+  // Question card
+  ui.counter.innerHTML = `Question <b>${i + 1}</b> of ${NUM_QUESTIONS}<span class="run-score" id="run-score">${totalPoints(t.answers)} pts</span>`;
+  ui.cat.textContent = CATEGORIES.find(c => c.id === q.cat).label;
+  ui.hint.textContent = precisionHint(q);
+  ui.qText.textContent = q.q;
+  ui.reveal.hidden = true;
+  ui.reveal.innerHTML = '';
+  ui.card.classList.remove('swap'); void ui.card.offsetWidth; ui.card.classList.add('swap');
+  updatePips();
+
+  // Answer dock
+  ui.dock.classList.remove('shake', 'glow-ok');
+  ui.input.value = '';
+  ui.input.placeholder = 'Your answer';
+  ui.input.disabled = false;
+  ui.input.readOnly = false;
+  ui.input.className = 'answer-input';
+  ui.input.setAttribute('aria-label', `Your answer to question ${i + 1}${q.unit ? ', in ' + q.unit : ''}`);
+  ui.unit.textContent = q.unit || '';
+  ui.sign.disabled = false;
+  ui.submit.hidden = false;
+  ui.submit.disabled = true;
+  ui.cont.hidden = true;
+  ui.oneShotText.textContent = 'One guess only — it locks on submit';
+  setHelp('Type a number, then submit.', '');
+  ui.timer.classList.remove('low', 'stopped');
+  game.lastAnnounced = null;
+  game.locked = false;
+
+  if (!coarsePointer) ui.input.focus({ preventScroll: true });
+
+  tick();
+  if (!game.locked) game.timerHandle = setInterval(tick, 100);
+}
+
+function setHelp(left, right, isError = false) {
+  ui.helpLeft.innerHTML = isError ? `<span class="err">${escapeHTML(left)}</span>` : escapeHTML(left);
+  ui.helpRight.textContent = right;
+}
+
+function currentQuestion() { return game.questions[game.data.today.answers.length]; }
+
+/* ---------- timer ---------- */
+function tick() {
+  const remaining = Math.max(0, game.deadline - Date.now());
+  const secs = Math.ceil(remaining / 1000);
+  ui.timerNum.textContent = secs;
+  ui.timerBar.style.strokeDashoffset = (RING_LEN * (1 - remaining / QUESTION_TIME_MS)).toFixed(2);
+  ui.timer.classList.toggle('low', remaining <= 5000 && remaining > 0);
+  ui.timer.setAttribute('aria-label', `${secs} seconds remaining`);
+  if ((secs === 10 || secs === 5) && game.lastAnnounced !== secs) {
+    game.lastAnnounced = secs;
+    ui.srTimer.textContent = `${secs} seconds left`;
+  }
+  if (remaining <= 0 && !game.locked) lockAnswer(null);
+}
+
+/* ---------- input handling ---------- */
+function validateInput() {
+  if (game.locked) return null;
+  const q = currentQuestion();
+  // keep only characters that can form a number
+  const cleaned = ui.input.value.replace(/[^0-9.,\-− ]/g, '');
+  if (cleaned !== ui.input.value) ui.input.value = cleaned;
+  const raw = ui.input.value;
+  const v = parseAnswer(raw, !Number.isInteger(q.a));
+  if (!raw.trim()) {
+    ui.submit.disabled = true;
+    setHelp('Type a number, then submit.', '');
+  } else if (v === null) {
+    ui.submit.disabled = true;
+    setHelp('That isn’t a valid number yet.', '', true);
+  } else {
+    ui.submit.disabled = false;
+    const shown = formatNumber(v);
+    const reads = shown.replace('−', '-') !== raw.trim().replace(/\s/g, '') ? `Reads as ${withUnit(shown, q.unit)}` : '';
+    setHelp('Press Enter or Submit. You can’t change it after.', reads);
+  }
+  return v;
+}
+
+ui.input.addEventListener('input', validateInput);
+ui.input.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (e.repeat || game.locked) return;
+    trySubmit();
+  }
+});
+ui.form.addEventListener('submit', e => { e.preventDefault(); if (!game.locked) trySubmit(); });
+ui.sign.addEventListener('click', () => {
+  if (game.locked) return;
+  const v = ui.input.value.trim();
+  ui.input.value = v.startsWith('-') || v.startsWith('−') ? v.slice(1) : '-' + v;
+  validateInput();
+  ui.input.focus({ preventScroll: true });
+});
+
+function trySubmit() {
+  if (game.locked) return;
+  const v = validateInput();
+  if (v === null) { ui.input.focus({ preventScroll: true }); return; }
+  const q = currentQuestion();
+  lockAnswer(v);
+}
+
+/**
+ * Lock the current question. Called exactly once per question
+ * (guarded by game.locked) on submit or on timeout.
+ */
+function lockAnswer(value) {
+  if (game.locked) return;
+  game.locked = true;                         // 1. lock immediately
+  clearInterval(game.timerHandle);            // 2. stop the timer
+  game.timerHandle = null;
+
+  const t = game.data.today;
+  const i = t.answers.length;
+  const q = game.questions[i];
+  const timedOut = value === null;
+  const points = timedOut ? 0 : pointsFor(q, value);
+  const status = tierOf(points, timedOut);          // correct | close | wrong | timeout
+  t.answers.push({ s: status, v: value, p: points });
+  t.qStart = null;
+  t.qIndex = -1;
+  if (t.answers.length === NUM_QUESTIONS) markComplete();
+  saveData(game.data);
+
+  // Lock the controls
+  ui.input.readOnly = true;
+  ui.input.disabled = true;
+  ui.sign.disabled = true;
+  ui.submit.disabled = true;
+  ui.submit.hidden = true;
+  ui.timer.classList.remove('low');
+  ui.timer.classList.add('stopped');
+  if (status === 'timeout') {
+    ui.input.value = '';
+    ui.input.placeholder = 'No answer';
+    ui.timerNum.textContent = '0';
+  } else {
+    ui.input.value = formatNumber(value);
+  }
+  ui.input.classList.add('is-' + status);
+  ui.oneShotText.textContent = status === 'timeout' ? 'Time’s up — answer recorded as blank' : 'Answer locked in';
+  setHelp('', '');
+
+  // 3–4. Feedback & correct answer
+  const verdicts = {
+    correct: { icon: '✓', title: pick(['Bullseye!', 'Nailed it!', 'Spot on!']) },
+    close: { icon: '≈', title: points >= 80 ? pick(['So close!', 'Nearly there!']) : pick(['In the neighbourhood', 'Close-ish']) },
+    wrong: { icon: '✕', title: points > 0 ? pick(['Blown off course', 'Swept wide']) : pick(['Way off', 'Lost in the storm']) },
+    timeout: { icon: '⌛', title: 'Time’s up' }
+  };
+  const vd = verdicts[status];
+  const answerTxt = withUnit(formatNumber(q.a, q.plain), q.unit);
+  const tolTxt = q.tol > 0 ? ` <span class="lock-tag">(accepted ±${escapeHTML(withUnit(formatNumber(q.tol), q.unit))})</span>` : '';
+  const yours = status === 'timeout' ? 'No answer given.' : `You said <b style="color:var(--ink);font-size:1rem">${escapeHTML(withUnit(formatNumber(value, q.plain), q.unit))}</b>.`;
+  ui.reveal.className = `reveal ${status}`;
+  ui.reveal.innerHTML = `
+    <div class="verdict"><span class="badge" aria-hidden="true">${vd.icon}</span><span>${vd.title}</span><span class="pts-earned">+${points}<small> / 100</small></span></div>
+    <div class="meter" role="img" aria-label="${points} out of 100 points"><span style="--w:${points}%"></span></div>
+    <p class="answer-line">Correct answer: <b>${escapeHTML(answerTxt)}</b>${tolTxt}</p>
+    <p class="explain">${yours} ${escapeHTML(q.info)}</p>`;
+  ui.reveal.hidden = false;
+  updatePips();
+  const run = $('#run-score');
+  if (run) { run.textContent = `${totalPoints(t.answers)} pts`; run.classList.remove('bump'); void run.offsetWidth; if (points) run.classList.add('bump'); }
+
+  // 5. Visual reaction
+  ui.dock.classList.remove('shake', 'glow-ok'); void ui.dock.offsetWidth;
+  if (status === 'correct' || status === 'close') ui.dock.classList.add('glow-ok');
+  else if (status === 'wrong') ui.dock.classList.add('shake');
+  Scene.react(status);
+
+  // 6. Continue (button + automatic advance)
+  const last = t.answers.length === NUM_QUESTIONS;
+  ui.contLabel.textContent = last ? 'See Results' : 'Next Question';
+  ui.cont.hidden = false;
+  ui.cont.disabled = true;               // brief guard so a held Enter can't skip ahead
+  game.continueReadyAt = performance.now() + 700;
+  setTimeout(() => {
+    if (ui.cont.hidden) return;
+    ui.cont.disabled = false;
+    ui.cont.focus({ preventScroll: true });
+  }, 700);
+  ui.contProg.classList.remove('run');
+  ui.contProg.style.transitionDuration = '0ms';
+  void ui.contProg.offsetWidth;
+  ui.contProg.style.transitionDuration = AUTO_ADVANCE_MS + 'ms';
+  ui.contProg.classList.add('run');
+  game.autoHandle = setTimeout(advance, AUTO_ADVANCE_MS);
+}
+
+function advance() {
+  if (ui.cont.hidden) return;
+  clearTimeout(game.autoHandle);
+  game.autoHandle = null;
+  ui.cont.hidden = true;
+  ui.contProg.classList.remove('run');
+  if (game.data.today.answers.length >= NUM_QUESTIONS) finishChallenge();
+  else showQuestion();
+}
+ui.cont.addEventListener('click', () => {
+  if (performance.now() < game.continueReadyAt) return;
+  advance();
+});
+ui.cont.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });
+
+function clearTimers() {
+  clearInterval(game.timerHandle); game.timerHandle = null;
+  clearTimeout(game.autoHandle); game.autoHandle = null;
+}
+
+/* ---------- completion & stats ---------- */
+function markComplete() {
+  const t = game.data.today;
+  t.status = 'complete';
+  if (t.counted) return;                  // stats are applied once per day, ever
+  t.counted = true;
+  const st = game.data.stats;
+  const score = totalPoints(t.answers);
+  if (st.lastCompleted === shiftKey(t.date, -1)) st.streak += 1;
+  else if (st.lastCompleted !== t.date) st.streak = 1;
+  st.lastCompleted = t.date;
+  st.bestStreak = Math.max(st.bestStreak, st.streak);
+  st.bestScore = st.played ? Math.max(st.bestScore, score) : score;
+  st.played += 1;
+  st.totalPoints += score;
+  st.bullseyes += t.answers.filter(a => a.s === 'correct').length;
+  st.dist[Math.min(5, Math.floor(score / 100))] += 1;
+}
+
+function finishChallenge() {
+  clearTimers();
+  const t = game.data.today;
+  if (t.status !== 'complete') { markComplete(); saveData(game.data); }
+  showResults(true);
+}
+
+/* =========================================================================
+   RESULTS
+   ========================================================================= */
+const SYMBOL = { correct: '🟩', close: '🟨', wrong: '🟥', timeout: '⬜' };
+// One message per 100-point band: 0–99, 100–199, 200–299, 300–399, 400–499, 500
+const MESSAGES = [
+  'Swept away. Tomorrow brings a new storm.',
+  'Caught in the debris — but you held on.',
+  'Getting blown around out there.',
+  'Solid ground under your feet.',
+  'Category F4 brilliance.',
+  'Eye of the storm. Flawless.'
+];
+const band = score => Math.min(5, Math.floor(score / 100));
+
+function buildShareText(t) {
+  return [
+    `DAILOCITY 🌪️ ${t.date}`,
+    `Daily Challenge: ${totalPoints(t.answers)}/${MAX_TOTAL}`,
+    t.answers.map(a => SYMBOL[a.s]).join(' '),
+    '5 questions. One tornado. Total chaos.'
+  ].join('\n');
+}
+
+function showResults(animate) {
+  clearTimers();
+  game.data = loadData();
+  const t = game.data.today;
+  if (!t || t.status !== 'complete') { showMenu(); return; }
+  const qs = t.ids.map(id => QUESTION_BY_ID.get(id));
+  const score = totalPoints(t.answers);
+  const st = game.data.stats;
+  const motion = animate && !reducedMotionQuery.matches;
+
+  ui.rDate.textContent = `Daily challenge · ${prettyDate(t.date)}`;
+  ui.rPct.textContent = `${Math.round((score / MAX_TOTAL) * 100)}% of max · ${t.answers.filter(a => a.s === 'correct').length} bullseye${t.answers.filter(a => a.s === 'correct').length === 1 ? '' : 's'}`;
+  ui.rMsg.textContent = MESSAGES[band(score)];
+
+  // Tiles: one per question, showing the points it earned
+  ui.rTiles.innerHTML = '';
+  t.answers.forEach((a, i) => {
+    const d = document.createElement('div');
+    d.className = `tile ${a.s}`;
+    d.textContent = a.s === 'timeout' ? '–' : a.p;
+    ui.rTiles.appendChild(d);
+    const show = () => d.classList.add('show');
+    if (motion) setTimeout(show, 250 + i * 160); else show();
+  });
+
+  // Score count-up
+  if (motion) {
+    ui.rScore.textContent = '0';
+    const t0 = performance.now() + 300, dur = 1100;
+    const step = now => {
+      const k = clamp((now - t0) / dur, 0, 1);
+      ui.rScore.textContent = Math.round(score * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  } else {
+    ui.rScore.textContent = score;
+  }
+
+  // Breakdown
+  ui.rBreak.innerHTML = t.answers.map((a, i) => {
+    const q = qs[i];
+    const yours = a.s === 'timeout' ? 'No answer' : withUnit(formatNumber(a.v, q.plain), q.unit);
+    const label = a.s === 'timeout' ? 'unanswered' : `${a.p} points`;
+    const mark = { correct: '✓', close: '≈', wrong: '✕', timeout: '–' }[a.s];
+    return `<li>
+      <span class="mark ${a.s}" aria-hidden="true">${mark}</span>
+      <div>
+        <div class="bq"><span class="sr-only">Question ${i + 1}, ${label}: </span>${escapeHTML(q.q)}</div>
+        <div class="ba"><span>You: <b>${escapeHTML(yours)}</b></span><span>Answer: <b>${escapeHTML(withUnit(formatNumber(q.a, q.plain), q.unit))}</b>${q.tol > 0 ? ` (±${escapeHTML(formatNumber(q.tol))})` : ''}</span><span class="bpts ${a.s}" aria-hidden="true">+${a.p} pts</span></div>
+      </div>
+    </li>`;
+  }).join('');
+
+  // Stats
+  ui.sStreak.textContent = liveStreak(st, dateKey()) || (st.lastCompleted === t.date ? st.streak : 0);
+  ui.sBestStreak.textContent = st.bestStreak;
+  ui.sBest.textContent = st.bestScore;
+  ui.sPlayed.textContent = st.played;
+  ui.sAvg.textContent = st.played ? Math.round(st.totalPoints / st.played) : '0';
+  ui.sPerfect.textContent = st.bullseyes;
+
+  // Distribution in 100-point bands
+  const labels = ['0–99', '100+', '200+', '300+', '400+', '500'];
+  const max = Math.max(1, ...st.dist);
+  const mine = band(score);
+  ui.rDist.innerHTML = st.dist.map((n, k) => `
+    <div class="dist-row"><span>${labels[k]}</span>
+      <div class="dist-bar${k === mine ? ' today' : ''}" style="width:${Math.max(8, (n / max) * 100)}%" aria-label="${n} game${n === 1 ? '' : 's'} scoring ${labels[k]}">${n}</div>
+    </div>`).reverse().join('');
+
+  ui.shareBox.textContent = buildShareText(t);
+  showScreen('results');
+  ui.rTitle.focus({ preventScroll: true });
+}
+
+/* ---------- sharing ---------- */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* fall through to legacy path */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.top = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+
+function selectShareBox() {
+  const r = document.createRange();
+  r.selectNodeContents(ui.shareBox);
+  const sel = window.getSelection();
+  sel.removeAllRanges(); sel.addRange(r);
+}
+
+async function doCopy() {
+  const t = game.data.today;
+  if (!t) return;
+  if (await copyText(buildShareText(t))) toast('Result copied to clipboard ✓');
+  else { selectShareBox(); toast('Couldn’t copy automatically — the text is selected for you.'); }
+}
+
+async function doShare() {
+  const t = game.data.today;
+  if (!t) return;
+  const text = buildShareText(t);
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;   // user closed the share sheet
+    }
+  }
+  await doCopy();
+}
+
+ui.share.addEventListener('click', doShare);
+ui.copy.addEventListener('click', doCopy);
+ui.home.addEventListener('click', showMenu);
+ui.start.addEventListener('click', () => {
+  if (ui.start.dataset.mode === 'results') showResults(false);
+  else startOrResume();
+});
+
+/* ---------- live "next challenge" countdown + midnight rollover ---------- */
+let shownDay = dateKey();
+setInterval(() => {
+  const txt = hms(msUntilMidnight());
+  $$('.next-countdown').forEach(el => { el.textContent = txt; });
+  const k = dateKey();
+  if (k !== shownDay) {
+    shownDay = k;
+    if (game.current === 'menu') renderMenu();
+  }
+}, 1000);
+$$('.next-countdown').forEach(el => { el.textContent = hms(msUntilMidnight()); });
+
+// Another tab finished or started the challenge: keep this tab honest.
+window.addEventListener('storage', e => {
+  if (e.key !== STORAGE_KEY) return;
+  if (game.current === 'menu') renderMenu();
+});
+
+/* =========================================================================
+   6. BOOT
+   ========================================================================= */
+(function boot() {
+  Scene.start();
+  normaliseDay();
+  const t = game.data.today;
+  if (t && t.date === dateKey() && t.status === 'playing') {
+    // A refresh mid-challenge drops the player straight back in; the clock never paused.
+    enterGame();
+    if (t.answers.length > 0 || t.qIndex >= 0) toast('Challenge resumed — the clock kept ticking.');
+  } else {
+    showMenu();
+  }
+})();
+</script>
+</body>
+</html>
